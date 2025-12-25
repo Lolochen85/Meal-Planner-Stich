@@ -53,7 +53,7 @@ class SessionData(BaseModel):
 
 class FridgeItem(BaseModel):
     item_id: str = Field(default_factory=lambda: f"item_{uuid.uuid4().hex[:12]}")
-    user_id: str
+    user_id: Optional[str] = None  # Optional for input, set by backend
     name: str
     quantity: str
     category: Optional[str] = "Other"
