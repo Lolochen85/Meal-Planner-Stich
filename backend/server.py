@@ -72,6 +72,10 @@ class Recipe(BaseModel):
     instructions: List[str]
     cuisine: Optional[str] = None
     is_user_created: bool = False
+    is_batch_cooking: bool = False  # True if this is a batch cooking base
+    batch_base_id: Optional[str] = None  # Links to the base recipe if this is a derivative
+    batch_yield: Optional[str] = None  # How much the batch makes (e.g., "6 portions")
+    tags: List[str] = []  # Tags like "vegetarian", "quick", "batch-cooking", etc.
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class MealPlan(BaseModel):
