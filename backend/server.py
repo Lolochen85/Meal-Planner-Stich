@@ -463,7 +463,7 @@ async def generate_shopping_list(request: Request, body: Dict[str, str]):
 # Initialize Pre-populated Recipes
 @app.on_event("startup")
 async def initialize_recipes():
-    """Add some pre-populated recipes if none exist"""
+    """Add comprehensive pre-populated recipes including batch cooking bases"""
     existing_count = await recipes_collection.count_documents({"user_id": None})
     if existing_count == 0:
         pre_populated_recipes = [
