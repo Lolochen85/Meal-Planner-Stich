@@ -429,10 +429,13 @@ async def generate_shopping_list(request: Request, body: Dict[str, str]):
     
     # Get all recipes for the week
     recipe_ids = set()
-    for day_meals in meal_plan["meals"].values():
-        for meal_recipe_id in day_meals.values():
-            if meal_recipe_id:
-                recipe_ids.add(meal_recipe_id)
+    # New structure: meals is flat dict {day: recipe_id}
+    for recipe_id in meal_plan["meals"].values():
+        if recipe_id:
+            recipe_ids.add(recipe_id)
+    
+    if not recipe_ids:
+        raise HTTPException(status_code=400, detail="No recipes planned for this week")
     
     recipes = await recipes_collection.find(
         {"recipe_id": {"$in": list(recipe_ids)}},
