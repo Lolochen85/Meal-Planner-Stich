@@ -518,12 +518,12 @@ async def initialize_recipes():
         return  # Recipes already initialized
     
     # Import comprehensive recipe database
-    from batch_recipes import get_all_recipes
-    mob_recipes = get_all_recipes()
+    from comprehensive_recipes import get_comprehensive_recipes
+    mob_recipes = get_comprehensive_recipes()
     
-    await recipes_collection.insert_many(mob_recipes)
-    
-    await recipes_collection.insert_many(mob_recipes)
+    if mob_recipes:
+        await recipes_collection.insert_many(mob_recipes)
+        print(f"✅ Initialized {len(mob_recipes)} recipes")
 
 @app.get("/api/health")
 async def health_check():
