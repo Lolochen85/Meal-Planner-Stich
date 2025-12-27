@@ -339,7 +339,9 @@ function Dashboard({ user }) {
       }
     };
     
+    // Clear local state for meal plan and shopping list
     setMealPlan(emptyPlan);
+    clearShoppingList();
     
     try {
       const response = await fetch(`${BACKEND_URL}/api/meal-plans`, {
