@@ -266,7 +266,44 @@ async def update_fridge_item(item_id: str, item: FridgeItem, request: Request):
 async def delete_fridge_item(item_id: str, request: Request):
     """Delete fridge item"""
     user = await authenticate_request(request)
-    result = await fridge_items_collection.delete_one({"item_id": item_id, "user_id": user.user_id})
+    result = await fridge_items_collection.delete_one({" item_id": item_id, "user_id": user.user_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Item not found")
+    return {"message": "Item deleted successfully"}
+
+# Pantry Items Endpoints
+@app.get("/api/pantry-items")
+async def get_pantry_items(request: Request):
+    """Get all pantry items for current user"""
+    user = await authenticate_request(request)
+    items = await pantry_items_collection.find({"user_id": user.user_id}, {"_id": 0}).to_list(length=None)
+    return items
+
+@app.post("/api/pantry-items")
+async def create_pantry_item(item: PantryItem, request: Request):
+    """Add new pantry item"""
+    user = await authenticate_request(request)
+    item.user_id = user.user_id
+    await pantry_items_collection.insert_one(item.dict())
+    return item
+
+@app.put("/api/pantry-items/{item_id}")
+async def update_pantry_item(item_id: str, item: PantryItem, request: Request):
+    """Update pantry item"""
+    user = await authenticate_request(request)
+    result = await pantry_items_collection.update_one(
+        {"item_id": item_id, "user_id": user.user_id},
+        {"$set": item.dict(exclude={"item_id", "user_id", "created_at"})}
+    )
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Item not found")
+    return {"message": "Item updated successfully"}
+
+@app.delete("/api/pantry-items/{item_id}")
+async def delete_pantry_item(item_id: str, request: Request):
+    """Delete pantry item"""
+    user = await authenticate_request(request)
+    result = await pantry_items_collection.delete_one({"item_id": item_id, "user_id": user.user_id})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Item not found")
     return {"message": "Item deleted successfully"}
