@@ -821,6 +821,216 @@ function FridgeTab({ fridgeItems, addFridgeItem, deleteFridgeItem }) {
                   <option value="Produce">Produce</option>
                   <option value="Meat">Meat</option>
                   <option value="Dairy">Dairy</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Expiry Date</label>
+                <input type="date" value={formData.expiry_date} onChange={(e) => setFormData(prev => ({ ...prev, expiry_date: e.target.value }))} />
+              </div>
+              <div className="form-actions">
+                <button type="button" onClick={() => setShowAddForm(false)} className="btn-secondary">Cancel</button>
+                <button type="submit" className="btn-primary">Add Item</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Pantry Tab
+function PantryTab({ pantryItems, addPantryItem, deletePantryItem }) {
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [formData, setFormData] = useState({ name: '', quantity: '', category: 'Pantry', best_before_date: '' });
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    addPantryItem(formData);
+    setFormData({ name: '', quantity: '', category: 'Pantry', best_before_date: '' });
+    setShowAddForm(false);
+  };
+
+  const sortedItems = [...pantryItems].sort((a, b) => {
+    if (!a.best_before_date) return 1;
+    if (!b.best_before_date) return -1;
+    return new Date(a.best_before_date) - new Date(b.best_before_date);
+  });
+
+  const isExpiringSoon = (bestBefore) => {
+    if (!bestBefore) return false;
+    const today = new Date();
+    const expiry = new Date(bestBefore);
+    const diffDays = Math.ceil((expiry - today) / (1000 * 60 * 60 * 24));
+    return diffDays <= 7 && diffDays >= 0; // 7 days for pantry
+  };
+
+  const isExpired = (bestBefore) => {
+    if (!bestBefore) return false;
+    return new Date(bestBefore) < new Date();
+  };
+
+  return (
+    <div className="fridge-content">
+      <div className="fridge-header">
+        <h2 className="heading-3">🏺 Pantry Inventory</h2>
+        <button onClick={() => setShowAddForm(true)} className="btn-primary">+ Add Item</button>
+      </div>
+
+      <div className="fridge-grid">
+        {sortedItems.map(item => (
+          <div key={item.item_id} className={`fridge-item ${isExpired(item.best_before_date) ? 'expired' : ''} ${isExpiringSoon(item.best_before_date) ? 'expiring-soon' : ''}`}>
+            <div className="fridge-item-header">
+              <h4 className="heading-4">{item.name}</h4>
+              <button onClick={() => deletePantryItem(item.item_id)} className="delete-btn">×</button>
+            </div>
+            <div className="fridge-item-details">
+              <div className="detail-row"><span className="label">Quantity:</span><span>{item.quantity}</span></div>
+              <div className="detail-row"><span className="label">Category:</span><span>{item.category}</span></div>
+              {item.best_before_date && (
+                <div className="detail-row">
+                  <span className="label">Best Before:</span>
+                  <span className={isExpired(item.best_before_date) ? 'expired-text' : isExpiringSoon(item.best_before_date) ? 'warning-text' : ''}>
+                    {new Date(item.best_before_date).toLocaleDateString()}
+                    {isExpired(item.best_before_date) && ' (Expired!)'}
+                    {isExpiringSoon(item.best_before_date) && !isExpired(item.best_before_date) && ' (Soon!)'}
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {showAddForm && (
+        <div className="modal-overlay" onClick={() => setShowAddForm(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="heading-3">Add Pantry Item</h3>
+              <button className="close-btn" onClick={() => setShowAddForm(false)}>×</button>
+            </div>
+            <form onSubmit={handleSubmit} className="fridge-form">
+              <div className="form-group">
+                <label>Item Name</label>
+                <input type="text" value={formData.name} onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))} required />
+              </div>
+              <div className="form-group">
+                <label>Quantity</label>
+                <input type="text" placeholder="e.g., 1kg, 500g, 2 cans" value={formData.quantity} onChange={(e) => setFormData(prev => ({ ...prev, quantity: e.target.value }))} required />
+              </div>
+              <div className="form-group">
+                <label>Category</label>
+                <select value={formData.category} onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}>
+                  <option value="Grains">Grains</option>
+                  <option value="Canned Goods">Canned Goods</option>
+                  <option value="Spices">Spices</option>
+                  <option value="Baking">Baking</option>
+                  <option value="Pasta & Rice">Pasta & Rice</option>
+                  <option value="Oils & Sauces">Oils & Sauces</option>
+                  <option value="Pantry">Pantry</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Best Before Date</label>
+                <input type="date" value={formData.best_before_date} onChange={(e) => setFormData(prev => ({ ...prev, best_before_date: e.target.value }))} />
+              </div>
+              <div className="form-actions">
+                <button type="button" onClick={() => setShowAddForm(false)} className="btn-secondary">Cancel</button>
+                <button type="submit" className="btn-primary">Add Item</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Shopping List Tab
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [formData, setFormData] = useState({ name: '', quantity: '', category: 'Other', expiry_date: '' });
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    addFridgeItem(formData);
+    setFormData({ name: '', quantity: '', category: 'Other', expiry_date: '' });
+    setShowAddForm(false);
+  };
+
+  const sortedItems = [...fridgeItems].sort((a, b) => {
+    if (!a.expiry_date) return 1;
+    if (!b.expiry_date) return -1;
+    return new Date(a.expiry_date) - new Date(b.expiry_date);
+  });
+
+  const isExpiringSoon = (expiryDate) => {
+    if (!expiryDate) return false;
+    const today = new Date();
+    const expiry = new Date(expiryDate);
+    const diffDays = Math.ceil((expiry - today) / (1000 * 60 * 60 * 24));
+    return diffDays <= 3 && diffDays >= 0;
+  };
+
+  const isExpired = (expiryDate) => {
+    if (!expiryDate) return false;
+    return new Date(expiryDate) < new Date();
+  };
+
+  return (
+    <div className="fridge-content">
+      <div className="fridge-header">
+        <h2 className="heading-3">🧊 Fridge Inventory</h2>
+        <button onClick={() => setShowAddForm(true)} className="btn-primary">+ Add Item</button>
+      </div>
+
+      <div className="fridge-grid">
+        {sortedItems.map(item => (
+          <div key={item.item_id} className={`fridge-item ${isExpired(item.expiry_date) ? 'expired' : ''} ${isExpiringSoon(item.expiry_date) ? 'expiring-soon' : ''}`}>
+            <div className="fridge-item-header">
+              <h4 className="heading-4">{item.name}</h4>
+              <button onClick={() => deleteFridgeItem(item.item_id)} className="delete-btn">×</button>
+            </div>
+            <div className="fridge-item-details">
+              <div className="detail-row"><span className="label">Quantity:</span><span>{item.quantity}</span></div>
+              <div className="detail-row"><span className="label">Category:</span><span>{item.category}</span></div>
+              {item.expiry_date && (
+                <div className="detail-row">
+                  <span className="label">Expires:</span>
+                  <span className={isExpired(item.expiry_date) ? 'expired-text' : isExpiringSoon(item.expiry_date) ? 'warning-text' : ''}>
+                    {new Date(item.expiry_date).toLocaleDateString()}
+                    {isExpired(item.expiry_date) && ' (Expired!)'}
+                    {isExpiringSoon(item.expiry_date) && !isExpired(item.expiry_date) && ' (Soon!)'}
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {showAddForm && (
+        <div className="modal-overlay" onClick={() => setShowAddForm(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="heading-3">Add Fridge Item</h3>
+              <button className="close-btn" onClick={() => setShowAddForm(false)}>×</button>
+            </div>
+            <form onSubmit={handleSubmit} className="fridge-form">
+              <div className="form-group">
+                <label>Item Name</label>
+                <input type="text" value={formData.name} onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))} required />
+              </div>
+              <div className="form-group">
+                <label>Quantity</label>
+                <input type="text" placeholder="e.g., 2L, 500g" value={formData.quantity} onChange={(e) => setFormData(prev => ({ ...prev, quantity: e.target.value }))} required />
+              </div>
+              <div className="form-group">
+                <label>Category</label>
+                <select value={formData.category} onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}>
+                  <option value="Produce">Produce</option>
+                  <option value="Meat">Meat</option>
+                  <option value="Dairy">Dairy</option>
                   <option value="Pantry">Pantry</option>
                   <option value="Other">Other</option>
                 </select>
