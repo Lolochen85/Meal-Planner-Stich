@@ -715,7 +715,7 @@ function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan,
   };
 
   const exportToPDF = () => {
-    console.log('Export PDF clicked');
+    // Use browser print for now; PDF export will rely on print-to-PDF
     window.print();
   };
 
