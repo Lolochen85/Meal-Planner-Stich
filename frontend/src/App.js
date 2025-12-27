@@ -708,6 +708,7 @@ function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan,
   };
 
   const exportToPDF = () => {
+    console.log('Export PDF clicked');
     window.print();
   };
 
@@ -719,9 +720,39 @@ function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan,
           <span className="body-medium">Week of {new Date(currentWeekStart).toLocaleDateString()}</span>
         </div>
         <div className="planner-actions">
-          <button onClick={exportToPDF} className="btn-secondary">📄 Export PDF</button>
-          <button onClick={clearMealPlan} className="btn-secondary">🗑️ Clear Week</button>
-          <button onClick={saveMealPlan} className="btn-primary">💾 Save Plan</button>
+          <button 
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              console.log('Export button clicked');
+              exportToPDF();
+            }} 
+            className="btn-secondary"
+          >
+            📄 Export PDF
+          </button>
+          <button 
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              console.log('Clear button clicked');
+              clearMealPlan();
+            }} 
+            className="btn-secondary"
+          >
+            🗑️ Clear Week
+          </button>
+          <button 
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              console.log('Save button clicked');
+              saveMealPlan();
+            }} 
+            className="btn-primary"
+          >
+            💾 Save Plan
+          </button>
         </div>
       </div>
 
