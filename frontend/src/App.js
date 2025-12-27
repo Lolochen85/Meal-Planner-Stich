@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
-import jsPDF from 'jspdf';
+import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import './App.css';
 
@@ -718,8 +718,13 @@ function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan,
 
   const exportToPDF = async () => {
     try {
+      alert('Preparing PDF… the download will start in a moment.');
+
       const planner = document.querySelector('.week-planner');
-      if (!planner) return;
+      if (!planner) {
+        alert('Could not find the weekly planner on the page.');
+        return;
+      }
 
       // Temporarily hide protein info so PDF only shows picture, title and prep time
       const proteinEls = planner.querySelectorAll('.meal-protein');
@@ -767,6 +772,8 @@ function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan,
 
       pdf.addImage(imgData, 'PNG', offsetX, offsetY, renderWidth, renderHeight);
       pdf.save(`weekly-meal-plan-${currentWeekStart}.pdf`);
+
+      alert('PDF exported. Please check your Downloads folder.');
     } catch (err) {
       console.error('Error exporting PDF', err);
       alert('Failed to export PDF. Please try again.');
