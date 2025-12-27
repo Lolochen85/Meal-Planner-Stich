@@ -467,17 +467,16 @@ async def generate_shopping_list(request: Request, body: Dict[str, str]):
 # Initialize Pre-populated Recipes
 @app.on_event("startup")
 async def initialize_recipes():
-    """Add MOB-style high-protein freezable batch cooking recipes"""
+    """Add MOB-style high-protein freezable batch cooking recipes with categories"""
     existing_count = await recipes_collection.count_documents({"user_id": None})
     if existing_count > 0:
         return  # Recipes already initialized
     
-    # Generate batch base IDs
-    pulled_pork_id = f"recipe_{uuid.uuid4().hex[:12]}"
-    curry_base_id = f"recipe_{uuid.uuid4().hex[:12]}"
-    bolognese_id = f"recipe_{uuid.uuid4().hex[:12]}"
+    # Import comprehensive recipe database
+    from batch_recipes import get_all_recipes
+    mob_recipes = get_all_recipes()
     
-    mob_recipes = [
+    await recipes_collection.insert_many(mob_recipes)
         # === BATCH 1: PULLED PORK (Freezable) ===
         {
             "recipe_id": pulled_pork_id,
