@@ -168,6 +168,7 @@ function Dashboard({ user }) {
   const [quickAddRecipe, setQuickAddRecipe] = useState(null);
   const [mealPlan, setMealPlan] = useState(null);
   const [fridgeItems, setFridgeItems] = useState([]);
+  const [pantryItems, setPantryItems] = useState([]);
   const [shoppingList, setShoppingList] = useState([]);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
