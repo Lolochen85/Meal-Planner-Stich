@@ -173,6 +173,11 @@ function Dashboard({ user }) {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
+  // Helper: clear shopping list state
+  const clearShoppingList = () => {
+    setShoppingList([]);
+  };
+
   const getWeekStartDate = () => {
     const today = new Date();
     const day = today.getDay();
