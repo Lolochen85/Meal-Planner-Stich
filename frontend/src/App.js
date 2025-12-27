@@ -425,33 +425,40 @@ function Dashboard({ user }) {
       <main className="dashboard-content">
         {activeTab === 'recipes' && (
           <div className="recipes-netflix">
-            <h2 className="section-title">🔥 Batch Cooking Bases</h2>
-            <p className="section-subtitle">Make once, eat multiple ways! All freezable.</p>
-            <div className="recipe-row">
-              {batchRecipes.map(recipe => (
-                <RecipeCard key={recipe.recipe_id} recipe={recipe} onClick={() => setSelectedRecipe(recipe)} />
-              ))}
-            </div>
-
-            {derivativeRecipes.length > 0 && (
-              <>
-                <h2 className="section-title">🎯 Quick Meals from Your Batches</h2>
-                <p className="section-subtitle">Use your batch bases for these quick dinners</p>
+            <h2 className="section-title">🍽️ Browse Recipes by Category</h2>
+            <p className="section-subtitle">Swipe left to see more recipes in each category</p>
+            
+            {categories.map(category => (
+              <div key={category} className="category-section">
+                <h3 className="category-title">{getCategoryIcon(category)} {category}</h3>
                 <div className="recipe-row">
-                  {derivativeRecipes.map(recipe => (
-                    <RecipeCard key={recipe.recipe_id} recipe={recipe} onClick={() => setSelectedRecipe(recipe)} />
+                  {recipesByCategory[category]?.map(recipe => (
+                    <div key={recipe.recipe_id} className="recipe-card-netflix">
+                      <div className="recipe-image-container" onClick={() => setSelectedRecipe(recipe)}>
+                        <img src={recipe.image_url} alt={recipe.name} className="recipe-image" />
+                        {recipe.is_batch_cooking && <div className="batch-badge">🔥 BATCH</div>}
+                        {recipe.is_freezable && <div className="freezable-badge">❄️ Freezable</div>}
+                      </div>
+                      <div className="recipe-card-content">
+                        <h4 className="recipe-card-title">{recipe.name}</h4>
+                        <div className="recipe-card-meta">
+                          <span>⏱️ {recipe.prep_time}</span>
+                          <span>🍳 {recipe.cook_time}</span>
+                          <span>💪 {recipe.protein_per_serving}</span>
+                        </div>
+                        <p className="recipe-card-description">{recipe.description}</p>
+                        <button 
+                          onClick={() => handleQuickAdd(recipe)} 
+                          className="btn-quick-add"
+                        >
+                          + Add to Week
+                        </button>
+                      </div>
+                    </div>
                   ))}
                 </div>
-              </>
-            )}
-
-            <h2 className="section-title">🍴 Complete Dinners</h2>
-            <p className="section-subtitle">All recipes include 30g+ protein per serving</p>
-            <div className="recipe-row">
-              {standaloneRecipes.map(recipe => (
-                <RecipeCard key={recipe.recipe_id} recipe={recipe} onClick={() => setSelectedRecipe(recipe)} />
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
         )}
 
