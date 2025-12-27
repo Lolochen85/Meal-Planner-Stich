@@ -179,6 +179,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ Meal plan management working correctly. Fixed Pydantic model issue where user_id was required in input. POST creates/updates meal plans for specific weeks, GET retrieves meal plans with week_start_date filter, DELETE removes meal plans. Proper week-based organization."
+      - working: true
+        agent: "testing"
+        comment: "✅ CRITICAL TEST PASSED: NEW flat meal plan structure verified working. Successfully saved and retrieved meal plan with flat structure: {'monday': 'recipe_id', 'tuesday': 'recipe_id', 'wednesday': null, ...}. Null recipe IDs handled gracefully (3 null days, 4 planned days)."
 
   - task: "Shopping list generation"
     implemented: true
