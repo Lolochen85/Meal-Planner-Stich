@@ -609,6 +609,11 @@ body {
   .planned-meal-image {
     filter: grayscale(50%);
   }
+
+  /* In printed PDF, only show meal title, image and prep time (hide protein etc.) */
+  .week-planner .meal-meta .meal-protein {
+    display: none !important;
+  }
   
   /* Print title */
   .planner-header::before {
