@@ -460,6 +460,9 @@ function Dashboard({ user }) {
         <button className={`nav-tab ${activeTab === 'fridge' ? 'active' : ''}`} onClick={() => setActiveTab('fridge')}>
           🧊 Fridge
         </button>
+        <button className={`nav-tab ${activeTab === 'pantry' ? 'active' : ''}`} onClick={() => setActiveTab('pantry')}>
+          🏺 Pantry
+        </button>
         <button className={`nav-tab ${activeTab === 'shopping' ? 'active' : ''}`} onClick={() => setActiveTab('shopping')}>
           🛒 Shopping List
         </button>
