@@ -477,7 +477,8 @@ async def initialize_recipes():
     mob_recipes = get_all_recipes()
     
     await recipes_collection.insert_many(mob_recipes)
-        # === BATCH 1: PULLED PORK (Freezable) ===
+
+@app.get("/api/health")
         {
             "recipe_id": pulled_pork_id,
             "user_id": None,
