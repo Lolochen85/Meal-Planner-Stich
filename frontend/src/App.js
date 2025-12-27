@@ -686,7 +686,7 @@ function RecipeDetailsModal({ recipe, onClose }) {
 }
 
 // Meal Planner Tab (Dinner Only)
-function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan, currentWeekStart }) {
+function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan, clearMealPlan, currentWeekStart }) {
   const [selectedDay, setSelectedDay] = useState(null);
   const [showRecipeSelector, setShowRecipeSelector] = useState(false);
 
@@ -706,6 +706,10 @@ function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan,
     return recipes.find(r => r.recipe_id === recipeId);
   };
 
+  const exportToPDF = () => {
+    window.print();
+  };
+
   return (
     <div className="meal-planner-content">
       <div className="planner-header">
@@ -713,7 +717,11 @@ function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan,
           <h2 className="heading-3">📅 This Week's Dinners</h2>
           <span className="body-medium">Week of {new Date(currentWeekStart).toLocaleDateString()}</span>
         </div>
-        <button onClick={saveMealPlan} className="btn-primary">💾 Save Plan</button>
+        <div className="planner-actions">
+          <button onClick={exportToPDF} className="btn-secondary">📄 Export PDF</button>
+          <button onClick={clearMealPlan} className="btn-secondary">🗑️ Clear Week</button>
+          <button onClick={saveMealPlan} className="btn-primary">💾 Save Plan</button>
+        </div>
       </div>
 
       <div className="week-planner">
