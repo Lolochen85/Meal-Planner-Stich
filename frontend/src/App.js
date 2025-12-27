@@ -274,17 +274,24 @@ function Dashboard({ user }) {
 
   const saveMealPlan = async () => {
     try {
+      console.log('Saving meal plan:', mealPlan);
       const response = await fetch(`${BACKEND_URL}/api/meal-plans`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify(mealPlan)
       });
+      const data = await response.json();
       if (response.ok) {
-        alert('Meal plan saved!');
+        alert('✅ Meal plan saved successfully!');
+        console.log('Save response:', data);
+      } else {
+        alert(`❌ Error saving: ${data.detail || 'Unknown error'}`);
+        console.error('Save error:', data);
       }
     } catch (error) {
       console.error('Error saving meal plan:', error);
+      alert('❌ Network error - please try again');
     }
   };
 
