@@ -312,6 +312,44 @@ function Dashboard({ user }) {
     }));
   };
 
+  const handleQuickAdd = (recipe) => {
+    setQuickAddRecipe(recipe);
+    setShowQuickAdd(true);
+  };
+
+  const addRecipeToDay = async (day) => {
+    if (!mealPlan || !quickAddRecipe) return;
+    
+    // Update meal plan
+    const updatedPlan = {
+      ...mealPlan,
+      meals: {
+        ...mealPlan.meals,
+        [day]: quickAddRecipe.recipe_id
+      }
+    };
+    
+    setMealPlan(updatedPlan);
+    
+    // Save to backend
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/meal-plans`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(updatedPlan)
+      });
+      if (response.ok) {
+        alert(`✅ ${quickAddRecipe.name} added to ${day}!`);
+        setShowQuickAdd(false);
+        setQuickAddRecipe(null);
+      }
+    } catch (error) {
+      console.error('Error adding recipe:', error);
+      alert('Error adding recipe');
+    }
+  };
+
   const handleLogout = async () => {
     try {
       await fetch(`${BACKEND_URL}/api/auth/logout`, {
