@@ -778,7 +778,7 @@ function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan,
                     <h4>{recipe.name}</h4>
                     <div className="meal-meta">
                       <span>⏱️ {recipe.prep_time}</span>
-                      <span>💪 {recipe.protein_per_serving}</span>
+                      {/* Show only name, picture and prep time in planner cards per user request */}
                     </div>
                   </div>
                 </div>
