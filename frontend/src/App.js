@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 import './App.css';
 
 // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
@@ -694,9 +696,6 @@ function RecipeDetailsModal({ recipe, onClose }) {
 }
 
 // Meal Planner Tab (Dinner Only)
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
-
 function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan, clearMealPlan, currentWeekStart }) {
   const [selectedDay, setSelectedDay] = useState(null);
   const [showRecipeSelector, setShowRecipeSelector] = useState(false);
