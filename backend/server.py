@@ -68,6 +68,7 @@ class Recipe(BaseModel):
     prep_time: str
     cook_time: str
     servings: int
+    protein_per_serving: str = "30g+"  # Protein content per serving
     ingredients: List[Dict[str, Any]]  # [{"name": "item", "quantity": "2 cups", "category": "produce"}]
     instructions: List[str]
     cuisine: Optional[str] = None
@@ -75,7 +76,10 @@ class Recipe(BaseModel):
     is_batch_cooking: bool = False  # True if this is a batch cooking base
     batch_base_id: Optional[str] = None  # Links to the base recipe if this is a derivative
     batch_yield: Optional[str] = None  # How much the batch makes (e.g., "6 portions")
+    is_freezable: bool = False  # True if recipe can be frozen
     tags: List[str] = []  # Tags like "vegetarian", "quick", "batch-cooking", etc.
+    image_url: str = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c"  # Default food image
+    meal_type: str = "dinner"  # breakfast, lunch, or dinner
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class MealPlan(BaseModel):
