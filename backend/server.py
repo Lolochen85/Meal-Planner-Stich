@@ -1097,6 +1097,7 @@ async def initialize_recipes():
             ],
             "is_user_created": False,
             "created_at": datetime.now(timezone.utc)
+        }
     ]
     
     await recipes_collection.insert_many(mob_recipes)
