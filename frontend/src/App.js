@@ -550,6 +550,7 @@ function Dashboard({ user }) {
             recipes={recipes}
             updateMealPlanRecipe={updateMealPlanRecipe}
             saveMealPlan={saveMealPlan}
+            clearMealPlan={clearMealPlan}
             currentWeekStart={currentWeekStart}
           />
         )}
