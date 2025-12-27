@@ -493,8 +493,43 @@ function Dashboard({ user }) {
       {selectedRecipe && (
         <RecipeDetailsModal recipe={selectedRecipe} onClose={() => setSelectedRecipe(null)} />
       )}
+
+      {/* Quick Add Modal */}
+      {showQuickAdd && quickAddRecipe && (
+        <div className="modal-overlay" onClick={() => setShowQuickAdd(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="heading-3">Add "{quickAddRecipe.name}" to which day?</h3>
+              <button className="close-btn" onClick={() => setShowQuickAdd(false)}>×</button>
+            </div>
+            <div className="quick-add-days">
+              {['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map(day => (
+                <button 
+                  key={day} 
+                  className="day-quick-add-btn"
+                  onClick={() => addRecipeToDay(day)}
+                >
+                  {day.charAt(0).toUpperCase() + day.slice(1)}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
+}
+
+// Helper function for category icons
+function getCategoryIcon(category) {
+  const icons = {
+    'Red Meat': '🥩',
+    'Poultry': '🍗',
+    'Fish & Seafood': '🐟',
+    'Vegetarian': '🧀',
+    'Pork': '🥓'
+  };
+  return icons[category] || '🍽️';
 }
 
 // Recipe Details Modal
