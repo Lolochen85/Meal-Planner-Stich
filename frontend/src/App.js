@@ -253,21 +253,25 @@ function Dashboard({ user }) {
   const generateShoppingList = async () => {
     setLoading(true);
     try {
+      console.log('Generating shopping list for week:', currentWeekStart);
       const response = await fetch(`${BACKEND_URL}/api/shopping-list/generate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({ week_start_date: currentWeekStart })
       });
+      const data = await response.json();
       if (response.ok) {
-        const data = await response.json();
+        console.log('Shopping list generated:', data);
         setShoppingList(data.items);
+        alert(`✅ Shopping list generated! ${data.items.length} items needed.`);
       } else {
-        const error = await response.json();
-        alert(error.detail || 'Error generating shopping list');
+        console.error('Shopping list error:', data);
+        alert(data.detail || 'Error generating shopping list');
       }
     } catch (error) {
       console.error('Error generating shopping list:', error);
+      alert('❌ Network error - please try again');
     }
     setLoading(false);
   };
