@@ -108,13 +108,13 @@ function LoginPage() {
     <div className="login-page">
       <div className="login-container">
         <div className="login-header">
-          <h1 className="brand-display">Meal Planner</h1>
-          <p className="login-subtitle">Plan your weekly meals, reduce waste, shop smarter</p>
+          <h1 className="brand-display">Weekly Meal Planner</h1>
+          <p className="login-subtitle">Plan dinners, reduce waste, shop smarter</p>
         </div>
         
         <div className="login-card">
           <h2 className="heading-3">Welcome Back</h2>
-          <p className="body-medium" style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>Sign in to access your meal plans and recipes</p>
+          <p className="body-medium" style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>Sign in to access your meal plans</p>
           
           <button onClick={handleGoogleLogin} className="btn-primary" style={{ width: '100%' }}>
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none" style={{ marginRight: '8px' }}>
@@ -131,18 +131,46 @@ function LoginPage() {
   );
 }
 
+// Recipe Card Component (Netflix-style)
+function RecipeCard({ recipe, onClick }) {
+  return (
+    <div className="recipe-card-netflix" onClick={onClick}>
+      <div className="recipe-image-container">
+        <img src={recipe.image_url} alt={recipe.name} className="recipe-image" />
+        {recipe.is_batch_cooking && (
+          <div className="batch-badge">🔥 BATCH</div>
+        )}
+        {recipe.is_freezable && (
+          <div className="freezable-badge">❄️ Freezable</div>
+        )}
+      </div>
+      <div className="recipe-card-content">
+        <h4 className="recipe-card-title">{recipe.name}</h4>
+        <div className="recipe-card-meta">
+          <span>⏱️ {recipe.prep_time}</span>
+          <span>🍳 {recipe.cook_time}</span>
+          <span>💪 {recipe.protein_per_serving}</span>
+        </div>
+        <p className="recipe-card-description">{recipe.description}</p>
+      </div>
+    </div>
+  );
+}
+
 // Dashboard/Main App
 function Dashboard({ user }) {
-  const [activeTab, setActiveTab] = useState('planner');
-  const [fridgeItems, setFridgeItems] = useState([]);
+  const [activeTab, setActiveTab] = useState('recipes');
   const [recipes, setRecipes] = useState([]);
+  const [batchRecipes, setBatchRecipes] = useState([]);
+  const [derivativeRecipes, setDerivativeRecipes] = useState([]);
+  const [standaloneRecipes, setStandaloneRecipes] = useState([]);
+  const [selectedRecipe, setSelectedRecipe] = useState(null);
   const [mealPlan, setMealPlan] = useState(null);
+  const [fridgeItems, setFridgeItems] = useState([]);
   const [shoppingList, setShoppingList] = useState([]);
-  const [aiSuggestions, setAiSuggestions] = useState([]);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  // Get current week start date (Monday)
   const getWeekStartDate = () => {
     const today = new Date();
     const day = today.getDay();
@@ -153,25 +181,12 @@ function Dashboard({ user }) {
 
   const [currentWeekStart, setCurrentWeekStart] = useState(getWeekStartDate());
 
-  // Fetch data
   useEffect(() => {
-    if (activeTab === 'fridge') fetchFridgeItems();
-    else if (activeTab === 'recipes') fetchRecipes();
+    if (activeTab === 'recipes') fetchRecipes();
     else if (activeTab === 'planner') fetchMealPlan();
+    else if (activeTab === 'fridge') fetchFridgeItems();
     else if (activeTab === 'shopping') generateShoppingList();
   }, [activeTab]);
-
-  const fetchFridgeItems = async () => {
-    try {
-      const response = await fetch(`${BACKEND_URL}/api/fridge-items`, { credentials: 'include' });
-      if (response.ok) {
-        const data = await response.json();
-        setFridgeItems(data);
-      }
-    } catch (error) {
-      console.error('Error fetching fridge items:', error);
-    }
-  };
 
   const fetchRecipes = async () => {
     try {
@@ -179,6 +194,15 @@ function Dashboard({ user }) {
       if (response.ok) {
         const data = await response.json();
         setRecipes(data);
+        
+        // Categorize recipes
+        const batch = data.filter(r => r.is_batch_cooking);
+        const derivatives = data.filter(r => r.batch_base_id && !r.is_batch_cooking);
+        const standalone = data.filter(r => !r.is_batch_cooking && !r.batch_base_id);
+        
+        setBatchRecipes(batch);
+        setDerivativeRecipes(derivatives);
+        setStandaloneRecipes(standalone);
       }
     } catch (error) {
       console.error('Error fetching recipes:', error);
@@ -197,13 +221,13 @@ function Dashboard({ user }) {
           const emptyPlan = {
             week_start_date: currentWeekStart,
             meals: {
-              monday: { breakfast: null, lunch: null, dinner: null },
-              tuesday: { breakfast: null, lunch: null, dinner: null },
-              wednesday: { breakfast: null, lunch: null, dinner: null },
-              thursday: { breakfast: null, lunch: null, dinner: null },
-              friday: { breakfast: null, lunch: null, dinner: null },
-              saturday: { breakfast: null, lunch: null, dinner: null },
-              sunday: { breakfast: null, lunch: null, dinner: null }
+              monday: null,
+              tuesday: null,
+              wednesday: null,
+              thursday: null,
+              friday: null,
+              saturday: null,
+              sunday: null
             }
           };
           setMealPlan(emptyPlan);
@@ -211,6 +235,18 @@ function Dashboard({ user }) {
       }
     } catch (error) {
       console.error('Error fetching meal plan:', error);
+    }
+  };
+
+  const fetchFridgeItems = async () => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/fridge-items`, { credentials: 'include' });
+      if (response.ok) {
+        const data = await response.json();
+        setFridgeItems(data);
+      }
+    } catch (error) {
+      console.error('Error fetching fridge items:', error);
     }
   };
 
@@ -232,30 +268,46 @@ function Dashboard({ user }) {
       }
     } catch (error) {
       console.error('Error generating shopping list:', error);
-      alert('Error generating shopping list');
     }
     setLoading(false);
   };
 
-  const getAISuggestions = async () => {
-    setLoading(true);
+  const saveMealPlan = async () => {
     try {
-      const response = await fetch(`${BACKEND_URL}/api/recipes/ai-suggestions`, {
+      const response = await fetch(`${BACKEND_URL}/api/meal-plans`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(mealPlan)
+      });
+      if (response.ok) {
+        alert('Meal plan saved!');
+      }
+    } catch (error) {
+      console.error('Error saving meal plan:', error);
+    }
+  };
+
+  const updateMealPlanRecipe = (day, recipeId) => {
+    setMealPlan(prev => ({
+      ...prev,
+      meals: {
+        ...prev.meals,
+        [day]: recipeId
+      }
+    }));
+  };
+
+  const handleLogout = async () => {
+    try {
+      await fetch(`${BACKEND_URL}/api/auth/logout`, {
         method: 'POST',
         credentials: 'include'
       });
-      if (response.ok) {
-        const data = await response.json();
-        setAiSuggestions(data.suggestions);
-      } else {
-        const error = await response.json();
-        alert(error.detail || 'Error getting AI suggestions');
-      }
+      navigate('/login');
     } catch (error) {
-      console.error('Error getting AI suggestions:', error);
-      alert('Error getting AI suggestions');
+      console.error('Logout error:', error);
     }
-    setLoading(false);
   };
 
   const addFridgeItem = async (item) => {
@@ -288,53 +340,12 @@ function Dashboard({ user }) {
     }
   };
 
-  const saveMealPlan = async () => {
-    try {
-      const response = await fetch(`${BACKEND_URL}/api/meal-plans`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(mealPlan)
-      });
-      if (response.ok) {
-        alert('Meal plan saved successfully!');
-      }
-    } catch (error) {
-      console.error('Error saving meal plan:', error);
-    }
-  };
-
-  const updateMealPlanRecipe = (day, mealType, recipeId) => {
-    setMealPlan(prev => ({
-      ...prev,
-      meals: {
-        ...prev.meals,
-        [day]: {
-          ...prev.meals[day],
-          [mealType]: recipeId
-        }
-      }
-    }));
-  };
-
-  const handleLogout = async () => {
-    try {
-      await fetch(`${BACKEND_URL}/api/auth/logout`, {
-        method: 'POST',
-        credentials: 'include'
-      });
-      navigate('/login');
-    } catch (error) {
-      console.error('Logout error:', error);
-    }
-  };
-
   return (
     <div className="dashboard">
       {/* Header */}
       <header className="dashboard-header">
         <div className="header-content">
-          <h1 className="heading-2">Meal Planner</h1>
+          <h1 className="heading-2">🍽️ Weekly Meal Planner</h1>
           <div className="header-right">
             <span className="body-medium">{user?.name}</span>
             <button onClick={handleLogout} className="btn-secondary">Logout</button>
@@ -342,37 +353,57 @@ function Dashboard({ user }) {
         </div>
       </header>
 
-      {/* Navigation Tabs */}
+      {/* Navigation */}
       <nav className="dashboard-nav">
-        <button
-          className={`nav-tab ${activeTab === 'planner' ? 'active' : ''}`}
-          onClick={() => setActiveTab('planner')}
-        >
-          Meal Planner
+        <button className={`nav-tab ${activeTab === 'recipes' ? 'active' : ''}`} onClick={() => setActiveTab('recipes')}>
+          🍳 Browse Recipes
         </button>
-        <button
-          className={`nav-tab ${activeTab === 'recipes' ? 'active' : ''}`}
-          onClick={() => setActiveTab('recipes')}
-        >
-          Recipes
+        <button className={`nav-tab ${activeTab === 'planner' ? 'active' : ''}`} onClick={() => setActiveTab('planner')}>
+          📅 Dinner Planner
         </button>
-        <button
-          className={`nav-tab ${activeTab === 'fridge' ? 'active' : ''}`}
-          onClick={() => setActiveTab('fridge')}
-        >
-          Fridge Inventory
+        <button className={`nav-tab ${activeTab === 'fridge' ? 'active' : ''}`} onClick={() => setActiveTab('fridge')}>
+          🧊 Fridge
         </button>
-        <button
-          className={`nav-tab ${activeTab === 'shopping' ? 'active' : ''}`}
-          onClick={() => setActiveTab('shopping')}
-        >
-          Shopping List
+        <button className={`nav-tab ${activeTab === 'shopping' ? 'active' : ''}`} onClick={() => setActiveTab('shopping')}>
+          🛒 Shopping List
         </button>
       </nav>
 
       {/* Content */}
       <main className="dashboard-content">
-        {activeTab === 'planner' && (
+        {activeTab === 'recipes' && (
+          <div className="recipes-netflix">
+            <h2 className="section-title">🔥 Batch Cooking Bases</h2>
+            <p className="section-subtitle">Make once, eat multiple ways! All freezable.</p>
+            <div className="recipe-row">
+              {batchRecipes.map(recipe => (
+                <RecipeCard key={recipe.recipe_id} recipe={recipe} onClick={() => setSelectedRecipe(recipe)} />
+              ))}
+            </div>
+
+            {derivativeRecipes.length > 0 && (
+              <>
+                <h2 className="section-title">🎯 Quick Meals from Your Batches</h2>
+                <p className="section-subtitle">Use your batch bases for these quick dinners</p>
+                <div className="recipe-row">
+                  {derivativeRecipes.map(recipe => (
+                    <RecipeCard key={recipe.recipe_id} recipe={recipe} onClick={() => setSelectedRecipe(recipe)} />
+                  ))}
+                </div>
+              </>
+            )}
+
+            <h2 className="section-title">🍴 Complete Dinners</h2>
+            <p className="section-subtitle">All recipes include 30g+ protein per serving</p>
+            <div className="recipe-row">
+              {standaloneRecipes.map(recipe => (
+                <RecipeCard key={recipe.recipe_id} recipe={recipe} onClick={() => setSelectedRecipe(recipe)} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'planner' && mealPlan && (
           <MealPlannerTab
             mealPlan={mealPlan}
             recipes={recipes}
@@ -381,15 +412,7 @@ function Dashboard({ user }) {
             currentWeekStart={currentWeekStart}
           />
         )}
-        {activeTab === 'recipes' && (
-          <RecipesTab
-            recipes={recipes}
-            aiSuggestions={aiSuggestions}
-            getAISuggestions={getAISuggestions}
-            loading={loading}
-            fetchRecipes={fetchRecipes}
-          />
-        )}
+
         {activeTab === 'fridge' && (
           <FridgeTab
             fridgeItems={fridgeItems}
@@ -397,6 +420,7 @@ function Dashboard({ user }) {
             deleteFridgeItem={deleteFridgeItem}
           />
         )}
+
         {activeTab === 'shopping' && (
           <ShoppingListTab
             shoppingList={shoppingList}
@@ -405,192 +429,10 @@ function Dashboard({ user }) {
           />
         )}
       </main>
-    </div>
-  );
-}
 
-// Meal Planner Tab
-function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan, currentWeekStart }) {
-  const [selectedDay, setSelectedDay] = useState('monday');
-  const [selectedMeal, setSelectedMeal] = useState(null);
-  const [showRecipeSelector, setShowRecipeSelector] = useState(false);
-
-  const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-  const mealTypes = ['breakfast', 'lunch', 'dinner'];
-
-  const openRecipeSelector = (day, meal) => {
-    setSelectedDay(day);
-    setSelectedMeal(meal);
-    setShowRecipeSelector(true);
-  };
-
-  const selectRecipe = (recipeId) => {
-    updateMealPlanRecipe(selectedDay, selectedMeal, recipeId);
-    setShowRecipeSelector(false);
-  };
-
-  const getRecipeName = (recipeId) => {
-    if (!recipeId) return 'Not planned';
-    const recipe = recipes.find(r => r.recipe_id === recipeId);
-    return recipe ? recipe.name : 'Unknown recipe';
-  };
-
-  if (!mealPlan) return <div className="loading">Loading meal plan...</div>;
-
-  return (
-    <div className="meal-planner-content">
-      <div className="planner-header">
-        <h2 className="heading-3">Weekly Meal Planner</h2>
-        <div className="week-info">
-          <span className="body-medium">Week of {new Date(currentWeekStart).toLocaleDateString()}</span>
-          <button onClick={saveMealPlan} className="btn-primary">Save Plan</button>
-        </div>
-      </div>
-
-      <div className="meal-grid">
-        {days.map(day => (
-          <div key={day} className="day-card">
-            <h3 className="heading-4 day-title">{day.charAt(0).toUpperCase() + day.slice(1)}</h3>
-            {mealTypes.map(mealType => (
-              <div key={mealType} className="meal-slot">
-                <div className="meal-label">{mealType.charAt(0).toUpperCase() + mealType.slice(1)}</div>
-                <div
-                  className="meal-recipe"
-                  onClick={() => openRecipeSelector(day, mealType)}
-                >
-                  {getRecipeName(mealPlan.meals[day][mealType])}
-                </div>
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
-
-      {showRecipeSelector && (
-        <div className="modal-overlay" onClick={() => setShowRecipeSelector(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3 className="heading-3">Select Recipe for {selectedDay} - {selectedMeal}</h3>
-              <button className="close-btn" onClick={() => setShowRecipeSelector(false)}>×</button>
-            </div>
-            <div className="recipe-selector-list">
-              <div className="recipe-selector-item" onClick={() => selectRecipe(null)}>
-                <div className="recipe-name">No Recipe</div>
-              </div>
-              {recipes.map(recipe => (
-                <div key={recipe.recipe_id} className="recipe-selector-item" onClick={() => selectRecipe(recipe.recipe_id)}>
-                  <div className="recipe-name">{recipe.name}</div>
-                  <div className="recipe-meta">{recipe.cuisine} • {recipe.prep_time} prep • {recipe.cook_time} cook</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// Recipes Tab
-function RecipesTab({ recipes, aiSuggestions, getAISuggestions, loading, fetchRecipes }) {
-  const [selectedRecipe, setSelectedRecipe] = useState(null);
-  const [showAddRecipe, setShowAddRecipe] = useState(false);
-  const [showAISuggestions, setShowAISuggestions] = useState(false);
-
-  const openRecipeDetails = (recipe) => {
-    setSelectedRecipe(recipe);
-  };
-
-  const handleGetSuggestions = async () => {
-    await getAISuggestions();
-    setShowAISuggestions(true);
-  };
-
-  const saveAISuggestion = async (suggestion) => {
-    try {
-      const response = await fetch(`${BACKEND_URL}/api/recipes`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(suggestion)
-      });
-      if (response.ok) {
-        alert('Recipe saved!');
-        fetchRecipes();
-        setShowAISuggestions(false);
-      }
-    } catch (error) {
-      console.error('Error saving recipe:', error);
-    }
-  };
-
-  return (
-    <div className="recipes-content">
-      <div className="recipes-header">
-        <h2 className="heading-3">Recipes</h2>
-        <div style={{ display: 'flex', gap: '16px' }}>
-          <button onClick={handleGetSuggestions} className="btn-secondary" disabled={loading}>
-            {loading ? 'Loading...' : 'AI Suggestions'}
-          </button>
-          <button onClick={() => setShowAddRecipe(true)} className="btn-primary">Add Recipe</button>
-        </div>
-      </div>
-
-      <div className="recipes-grid">
-        {recipes.map(recipe => (
-          <div key={recipe.recipe_id} className="recipe-card" onClick={() => openRecipeDetails(recipe)}>
-            <div className="recipe-card-header">
-              <h3 className="heading-4">{recipe.name}</h3>
-              {recipe.is_user_created && <span className="badge">Custom</span>}
-            </div>
-            <p className="body-small">{recipe.description}</p>
-            <div className="recipe-meta">
-              <span>{recipe.cuisine}</span>
-              <span>•</span>
-              <span>{recipe.servings} servings</span>
-            </div>
-            <div className="recipe-meta">
-              <span>⏱️ {recipe.prep_time} prep</span>
-              <span>•</span>
-              <span>🍳 {recipe.cook_time} cook</span>
-            </div>
-          </div>
-        ))}
-      </div>
-
+      {/* Recipe Detail Modal */}
       {selectedRecipe && (
         <RecipeDetailsModal recipe={selectedRecipe} onClose={() => setSelectedRecipe(null)} />
-      )}
-
-      {showAISuggestions && aiSuggestions.length > 0 && (
-        <div className="modal-overlay" onClick={() => setShowAISuggestions(false)}>
-          <div className="modal-content modal-large" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3 className="heading-3">AI Recipe Suggestions</h3>
-              <button className="close-btn" onClick={() => setShowAISuggestions(false)}>×</button>
-            </div>
-            <div className="ai-suggestions-grid">
-              {aiSuggestions.map((suggestion, idx) => (
-                <div key={idx} className="recipe-card">
-                  <h4 className="heading-4">{suggestion.name}</h4>
-                  <p className="body-small">{suggestion.description}</p>
-                  <div className="recipe-meta">
-                    <span>{suggestion.cuisine}</span>
-                    <span>•</span>
-                    <span>{suggestion.servings} servings</span>
-                  </div>
-                  <button onClick={() => saveAISuggestion(suggestion)} className="btn-primary" style={{ marginTop: '16px', width: '100%' }}>
-                    Save Recipe
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {showAddRecipe && (
-        <AddRecipeModal onClose={() => setShowAddRecipe(false)} onSuccess={fetchRecipes} />
       )}
     </div>
   );
@@ -606,25 +448,24 @@ function RecipeDetailsModal({ recipe, onClose }) {
           <button className="close-btn" onClick={onClose}>×</button>
         </div>
         <div className="recipe-details">
+          <img src={recipe.image_url} alt={recipe.name} className="recipe-detail-image" />
           <p className="body-medium">{recipe.description}</p>
+          
           <div className="recipe-info-grid">
-            <div className="info-item">
-              <span className="label">Cuisine:</span>
-              <span>{recipe.cuisine}</span>
-            </div>
-            <div className="info-item">
-              <span className="label">Servings:</span>
-              <span>{recipe.servings}</span>
-            </div>
-            <div className="info-item">
-              <span className="label">Prep Time:</span>
-              <span>{recipe.prep_time}</span>
-            </div>
-            <div className="info-item">
-              <span className="label">Cook Time:</span>
-              <span>{recipe.cook_time}</span>
-            </div>
+            <div className="info-item"><span className="label">Cuisine:</span><span>{recipe.cuisine}</span></div>
+            <div className="info-item"><span className="label">Servings:</span><span>{recipe.servings}</span></div>
+            <div className="info-item"><span className="label">Prep:</span><span>{recipe.prep_time}</span></div>
+            <div className="info-item"><span className="label">Cook:</span><span>{recipe.cook_time}</span></div>
+            <div className="info-item"><span className="label">Protein:</span><span>{recipe.protein_per_serving}</span></div>
+            <div className="info-item"><span className="label">Freezable:</span><span>{recipe.is_freezable ? '✅ Yes' : '❌ No'}</span></div>
           </div>
+
+          {recipe.batch_yield && (
+            <div className="batch-info">
+              <h4 className="heading-4">Batch Yield</h4>
+              <p>{recipe.batch_yield}</p>
+            </div>
+          )}
 
           <div className="recipe-section">
             <h4 className="heading-4">Ingredients</h4>
@@ -633,7 +474,6 @@ function RecipeDetailsModal({ recipe, onClose }) {
                 <li key={idx}>
                   <span className="ingredient-quantity">{ing.quantity}</span>
                   <span className="ingredient-name">{ing.name}</span>
-                  <span className="ingredient-category">({ing.category})</span>
                 </li>
               ))}
             </ul>
@@ -653,185 +493,88 @@ function RecipeDetailsModal({ recipe, onClose }) {
   );
 }
 
-// Add Recipe Modal
-function AddRecipeModal({ onClose, onSuccess }) {
-  const [formData, setFormData] = useState({
-    name: '',
-    description: '',
-    prep_time: '',
-    cook_time: '',
-    servings: 1,
-    cuisine: '',
-    ingredients: [{ name: '', quantity: '', category: 'other' }],
-    instructions: ['']
-  });
+// Meal Planner Tab (Dinner Only)
+function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan, currentWeekStart }) {
+  const [selectedDay, setSelectedDay] = useState(null);
+  const [showRecipeSelector, setShowRecipeSelector] = useState(false);
 
-  const addIngredient = () => {
-    setFormData(prev => ({
-      ...prev,
-      ingredients: [...prev.ingredients, { name: '', quantity: '', category: 'other' }]
-    }));
+  const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+
+  const openRecipeSelector = (day) => {
+    setSelectedDay(day);
+    setShowRecipeSelector(true);
   };
 
-  const updateIngredient = (idx, field, value) => {
-    const newIngredients = [...formData.ingredients];
-    newIngredients[idx][field] = value;
-    setFormData(prev => ({ ...prev, ingredients: newIngredients }));
+  const selectRecipe = (recipeId) => {
+    updateMealPlanRecipe(selectedDay, recipeId);
+    setShowRecipeSelector(false);
   };
 
-  const addInstruction = () => {
-    setFormData(prev => ({
-      ...prev,
-      instructions: [...prev.instructions, '']
-    }));
-  };
-
-  const updateInstruction = (idx, value) => {
-    const newInstructions = [...formData.instructions];
-    newInstructions[idx] = value;
-    setFormData(prev => ({ ...prev, instructions: newInstructions }));
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    try {
-      const response = await fetch(`${BACKEND_URL}/api/recipes`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(formData)
-      });
-      if (response.ok) {
-        onSuccess();
-        onClose();
-      }
-    } catch (error) {
-      console.error('Error creating recipe:', error);
-    }
+  const getRecipe = (recipeId) => {
+    return recipes.find(r => r.recipe_id === recipeId);
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content modal-large" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <h3 className="heading-3">Add Custom Recipe</h3>
-          <button className="close-btn" onClick={onClose}>×</button>
+    <div className="meal-planner-content">
+      <div className="planner-header">
+        <div>
+          <h2 className="heading-3">📅 This Week's Dinners</h2>
+          <span className="body-medium">Week of {new Date(currentWeekStart).toLocaleDateString()}</span>
         </div>
-        <form onSubmit={handleSubmit} className="recipe-form">
-          <div className="form-group">
-            <label>Recipe Name</label>
-            <input
-              type="text"
-              value={formData.name}
-              onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-              required
-            />
-          </div>
-          <div className="form-group">
-            <label>Description</label>
-            <textarea
-              value={formData.description}
-              onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-              required
-            />
-          </div>
-          <div className="form-row">
-            <div className="form-group">
-              <label>Cuisine</label>
-              <input
-                type="text"
-                value={formData.cuisine}
-                onChange={(e) => setFormData(prev => ({ ...prev, cuisine: e.target.value }))}
-                required
-              />
-            </div>
-            <div className="form-group">
-              <label>Servings</label>
-              <input
-                type="number"
-                value={formData.servings}
-                onChange={(e) => setFormData(prev => ({ ...prev, servings: parseInt(e.target.value) }))}
-                required
-              />
-            </div>
-          </div>
-          <div className="form-row">
-            <div className="form-group">
-              <label>Prep Time</label>
-              <input
-                type="text"
-                placeholder="e.g., 15 mins"
-                value={formData.prep_time}
-                onChange={(e) => setFormData(prev => ({ ...prev, prep_time: e.target.value }))}
-                required
-              />
-            </div>
-            <div className="form-group">
-              <label>Cook Time</label>
-              <input
-                type="text"
-                placeholder="e.g., 30 mins"
-                value={formData.cook_time}
-                onChange={(e) => setFormData(prev => ({ ...prev, cook_time: e.target.value }))}
-                required
-              />
-            </div>
-          </div>
-
-          <div className="form-section">
-            <h4 className="heading-4">Ingredients</h4>
-            {formData.ingredients.map((ing, idx) => (
-              <div key={idx} className="form-row">
-                <input
-                  type="text"
-                  placeholder="Name"
-                  value={ing.name}
-                  onChange={(e) => updateIngredient(idx, 'name', e.target.value)}
-                  required
-                />
-                <input
-                  type="text"
-                  placeholder="Quantity"
-                  value={ing.quantity}
-                  onChange={(e) => updateIngredient(idx, 'quantity', e.target.value)}
-                  required
-                />
-                <select
-                  value={ing.category}
-                  onChange={(e) => updateIngredient(idx, 'category', e.target.value)}
-                >
-                  <option value="produce">Produce</option>
-                  <option value="meat">Meat</option>
-                  <option value="dairy">Dairy</option>
-                  <option value="pantry">Pantry</option>
-                  <option value="other">Other</option>
-                </select>
-              </div>
-            ))}
-            <button type="button" onClick={addIngredient} className="btn-secondary">+ Add Ingredient</button>
-          </div>
-
-          <div className="form-section">
-            <h4 className="heading-4">Instructions</h4>
-            {formData.instructions.map((step, idx) => (
-              <div key={idx} className="form-group">
-                <label>Step {idx + 1}</label>
-                <textarea
-                  value={step}
-                  onChange={(e) => updateInstruction(idx, e.target.value)}
-                  required
-                />
-              </div>
-            ))}
-            <button type="button" onClick={addInstruction} className="btn-secondary">+ Add Step</button>
-          </div>
-
-          <div className="form-actions">
-            <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
-            <button type="submit" className="btn-primary">Create Recipe</button>
-          </div>
-        </form>
+        <button onClick={saveMealPlan} className="btn-primary">💾 Save Plan</button>
       </div>
+
+      <div className="week-planner">
+        {days.map(day => {
+          const recipe = getRecipe(mealPlan.meals[day]);
+          return (
+            <div key={day} className="day-planner-card" onClick={() => openRecipeSelector(day)}>
+              <div className="day-header">
+                <h3 className="day-name">{day.charAt(0).toUpperCase() + day.slice(1)}</h3>
+              </div>
+              {recipe ? (
+                <div className="planned-meal">
+                  <img src={recipe.image_url} alt={recipe.name} className="planned-meal-image" />
+                  <div className="planned-meal-info">
+                    <h4>{recipe.name}</h4>
+                    <div className="meal-meta">
+                      <span>⏱️ {recipe.prep_time}</span>
+                      <span>💪 {recipe.protein_per_serving}</span>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="empty-meal">
+                  <span>+ Add Dinner</span>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {showRecipeSelector && (
+        <div className="modal-overlay" onClick={() => setShowRecipeSelector(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="heading-3">Select Dinner for {selectedDay}</h3>
+              <button className="close-btn" onClick={() => setShowRecipeSelector(false)}>×</button>
+            </div>
+            <div className="recipe-selector-grid">
+              <div className="recipe-selector-item" onClick={() => selectRecipe(null)}>
+                <div className="recipe-name">❌ No Dinner</div>
+              </div>
+              {recipes.map(recipe => (
+                <div key={recipe.recipe_id} className="recipe-selector-item" onClick={() => selectRecipe(recipe.recipe_id)}>
+                  <img src={recipe.image_url} alt={recipe.name} className="selector-image" />
+                  <div className="recipe-name">{recipe.name}</div>
+                  <div className="recipe-meta">⏱️ {recipe.prep_time} • 💪 {recipe.protein_per_serving}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -839,12 +582,7 @@ function AddRecipeModal({ onClose, onSuccess }) {
 // Fridge Tab
 function FridgeTab({ fridgeItems, addFridgeItem, deleteFridgeItem }) {
   const [showAddForm, setShowAddForm] = useState(false);
-  const [formData, setFormData] = useState({
-    name: '',
-    quantity: '',
-    category: 'Other',
-    expiry_date: ''
-  });
+  const [formData, setFormData] = useState({ name: '', quantity: '', category: 'Other', expiry_date: '' });
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -853,7 +591,6 @@ function FridgeTab({ fridgeItems, addFridgeItem, deleteFridgeItem }) {
     setShowAddForm(false);
   };
 
-  // Sort items by expiry date
   const sortedItems = [...fridgeItems].sort((a, b) => {
     if (!a.expiry_date) return 1;
     if (!b.expiry_date) return -1;
@@ -876,29 +613,20 @@ function FridgeTab({ fridgeItems, addFridgeItem, deleteFridgeItem }) {
   return (
     <div className="fridge-content">
       <div className="fridge-header">
-        <h2 className="heading-3">Fridge Inventory</h2>
-        <button onClick={() => setShowAddForm(true)} className="btn-primary">Add Item</button>
+        <h2 className="heading-3">🧊 Fridge Inventory</h2>
+        <button onClick={() => setShowAddForm(true)} className="btn-primary">+ Add Item</button>
       </div>
 
       <div className="fridge-grid">
         {sortedItems.map(item => (
-          <div
-            key={item.item_id}
-            className={`fridge-item ${isExpired(item.expiry_date) ? 'expired' : ''} ${isExpiringSoon(item.expiry_date) ? 'expiring-soon' : ''}`}
-          >
+          <div key={item.item_id} className={`fridge-item ${isExpired(item.expiry_date) ? 'expired' : ''} ${isExpiringSoon(item.expiry_date) ? 'expiring-soon' : ''}`}>
             <div className="fridge-item-header">
               <h4 className="heading-4">{item.name}</h4>
               <button onClick={() => deleteFridgeItem(item.item_id)} className="delete-btn">×</button>
             </div>
             <div className="fridge-item-details">
-              <div className="detail-row">
-                <span className="label">Quantity:</span>
-                <span>{item.quantity}</span>
-              </div>
-              <div className="detail-row">
-                <span className="label">Category:</span>
-                <span>{item.category}</span>
-              </div>
+              <div className="detail-row"><span className="label">Quantity:</span><span>{item.quantity}</span></div>
+              <div className="detail-row"><span className="label">Category:</span><span>{item.category}</span></div>
               {item.expiry_date && (
                 <div className="detail-row">
                   <span className="label">Expires:</span>
@@ -924,29 +652,15 @@ function FridgeTab({ fridgeItems, addFridgeItem, deleteFridgeItem }) {
             <form onSubmit={handleSubmit} className="fridge-form">
               <div className="form-group">
                 <label>Item Name</label>
-                <input
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                  required
-                />
+                <input type="text" value={formData.name} onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))} required />
               </div>
               <div className="form-group">
                 <label>Quantity</label>
-                <input
-                  type="text"
-                  placeholder="e.g., 2L, 500g, 3 pieces"
-                  value={formData.quantity}
-                  onChange={(e) => setFormData(prev => ({ ...prev, quantity: e.target.value }))}
-                  required
-                />
+                <input type="text" placeholder="e.g., 2L, 500g" value={formData.quantity} onChange={(e) => setFormData(prev => ({ ...prev, quantity: e.target.value }))} required />
               </div>
               <div className="form-group">
                 <label>Category</label>
-                <select
-                  value={formData.category}
-                  onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}
-                >
+                <select value={formData.category} onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}>
                   <option value="Produce">Produce</option>
                   <option value="Meat">Meat</option>
                   <option value="Dairy">Dairy</option>
@@ -955,12 +669,8 @@ function FridgeTab({ fridgeItems, addFridgeItem, deleteFridgeItem }) {
                 </select>
               </div>
               <div className="form-group">
-                <label>Expiry Date (Optional)</label>
-                <input
-                  type="date"
-                  value={formData.expiry_date}
-                  onChange={(e) => setFormData(prev => ({ ...prev, expiry_date: e.target.value }))}
-                />
+                <label>Expiry Date</label>
+                <input type="date" value={formData.expiry_date} onChange={(e) => setFormData(prev => ({ ...prev, expiry_date: e.target.value }))} />
               </div>
               <div className="form-actions">
                 <button type="button" onClick={() => setShowAddForm(false)} className="btn-secondary">Cancel</button>
@@ -976,7 +686,6 @@ function FridgeTab({ fridgeItems, addFridgeItem, deleteFridgeItem }) {
 
 // Shopping List Tab
 function ShoppingListTab({ shoppingList, loading, generateShoppingList }) {
-  // Group items by category
   const groupedItems = shoppingList.reduce((acc, item) => {
     const category = item.category || 'Other';
     if (!acc[category]) acc[category] = [];
@@ -987,7 +696,7 @@ function ShoppingListTab({ shoppingList, loading, generateShoppingList }) {
   return (
     <div className="shopping-content">
       <div className="shopping-header">
-        <h2 className="heading-3">Shopping List</h2>
+        <h2 className="heading-3">🛒 Shopping List</h2>
         <button onClick={generateShoppingList} className="btn-primary" disabled={loading}>
           {loading ? 'Generating...' : 'Generate List'}
         </button>
@@ -995,8 +704,8 @@ function ShoppingListTab({ shoppingList, loading, generateShoppingList }) {
 
       {shoppingList.length === 0 ? (
         <div className="empty-state">
-          <p className="body-large">No shopping list generated yet.</p>
-          <p className="body-medium">Plan your meals for the week and click "Generate List" to create your shopping list.</p>
+          <p className="body-large">No shopping list yet.</p>
+          <p className="body-medium">Plan your week's dinners and click "Generate List"</p>
         </div>
       ) : (
         <div className="shopping-list">
@@ -1024,7 +733,6 @@ function ShoppingListTab({ shoppingList, loading, generateShoppingList }) {
 function AppRouter() {
   const location = useLocation();
   
-  // Check for session_id in URL fragment SYNCHRONOUSLY
   if (location.hash?.includes('session_id=')) {
     return <AuthCallback />;
   }
@@ -1032,25 +740,14 @@ function AppRouter() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      <Route
-        path="/dashboard"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      />
+      <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   );
 }
 
 function App() {
-  return (
-    <Router>
-      <AppRouter />
-    </Router>
-  );
+  return <Router><AppRouter /></Router>;
 }
 
 export default App;
