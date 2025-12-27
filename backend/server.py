@@ -384,20 +384,22 @@ async def create_meal_plan(plan: MealPlan, request: Request):
     
     # Check if plan exists for this week
     existing = await meal_plans_collection.find_one(
-        {"user_id": user.user_id, "week_start_date": plan.week_start_date}
+        {"user_id": user.user_id, "week_start_date": plan.week_start_date},
+        {"_id": 0}
     )
     
     if existing:
         # Update existing plan
-        await meal_plans_collection.update_one(
+        result = await meal_plans_collection.update_one(
             {"user_id": user.user_id, "week_start_date": plan.week_start_date},
             {"$set": {"meals": plan.meals}}
         )
+        return {"message": "Meal plan updated successfully", "plan": plan.dict()}
     else:
         # Create new plan
         await meal_plans_collection.insert_one(plan.dict())
-    
-    return plan
+        return {"message": "Meal plan created successfully", "plan": plan.dict()}
+
 
 @app.delete("/api/meal-plans/{plan_id}")
 async def delete_meal_plan(plan_id: str, request: Request):
