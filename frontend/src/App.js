@@ -503,16 +503,24 @@ function Dashboard({ user }) {
               <button className="close-btn" onClick={() => setShowQuickAdd(false)}>×</button>
             </div>
             <div className="quick-add-days">
-              {['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map(day => (
-                <button 
-                  key={day} 
-                  className="day-quick-add-btn"
-                  onClick={() => addRecipeToDay(day)}
-                >
-                  {day.charAt(0).toUpperCase() + day.slice(1)}
-                </button>
-              ))}
+              {['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
+                .filter(day => !mealPlan?.meals[day])  // Only show days without recipes
+                .map(day => (
+                  <button 
+                    key={day} 
+                    className="day-quick-add-btn"
+                    onClick={() => addRecipeToDay(day)}
+                  >
+                    {day.charAt(0).toUpperCase() + day.slice(1)}
+                  </button>
+                ))}
             </div>
+            {['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
+              .filter(day => !mealPlan?.meals[day]).length === 0 && (
+              <p style={{ padding: '24px', textAlign: 'center', color: 'var(--text-secondary)' }}>
+                All days are filled! Remove a recipe first to add this one.
+              </p>
+            )}
           </div>
         </div>
       )}
