@@ -255,6 +255,18 @@ function Dashboard({ user }) {
     }
   };
 
+  const fetchPantryItems = async () => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/pantry-items`, { credentials: 'include' });
+      if (response.ok) {
+        const data = await response.json();
+        setPantryItems(data);
+      }
+    } catch (error) {
+      console.error('Error fetching pantry items:', error);
+    }
+  };
+
   const generateShoppingList = async () => {
     setLoading(true);
     try {
