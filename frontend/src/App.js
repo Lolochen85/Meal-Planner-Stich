@@ -694,6 +694,9 @@ function RecipeDetailsModal({ recipe, onClose }) {
 }
 
 // Meal Planner Tab (Dinner Only)
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
+
 function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan, clearMealPlan, currentWeekStart }) {
   const [selectedDay, setSelectedDay] = useState(null);
   const [showRecipeSelector, setShowRecipeSelector] = useState(false);
