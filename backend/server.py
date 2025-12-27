@@ -68,10 +68,12 @@ class Recipe(BaseModel):
     prep_time: str
     cook_time: str
     servings: int
+    servings_notes: str = "Standard adult portions"  # For serving size notes
     protein_per_serving: str = "30g+"  # Protein content per serving
     ingredients: List[Dict[str, Any]]  # [{"name": "item", "quantity": "2 cups", "category": "produce"}]
     instructions: List[str]
     cuisine: Optional[str] = None
+    category: str = "Other"  # Main category: Red Meat, Poultry, Fish & Seafood, Vegetarian, Pork & Lamb
     is_user_created: bool = False
     is_batch_cooking: bool = False  # True if this is a batch cooking base
     batch_base_id: Optional[str] = None  # Links to the base recipe if this is a derivative
