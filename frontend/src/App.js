@@ -187,6 +187,7 @@ function Dashboard({ user }) {
     if (activeTab === 'recipes') fetchRecipes();
     else if (activeTab === 'planner') fetchMealPlan();
     else if (activeTab === 'fridge') fetchFridgeItems();
+    else if (activeTab === 'pantry') fetchPantryItems();
     else if (activeTab === 'shopping') generateShoppingList();
   }, [activeTab]);
 
