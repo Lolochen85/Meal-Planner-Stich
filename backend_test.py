@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 import uuid
 
 # Configuration
-BACKEND_URL = "https://recipe-planner-10.preview.emergentagent.com/api"
+BACKEND_URL = "https://meal-planner-331.preview.emergentagent.com/api"
 DB_NAME = "test_database"
 
 class MealPlannerAPITester:
