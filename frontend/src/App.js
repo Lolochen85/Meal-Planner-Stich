@@ -316,6 +316,41 @@ function Dashboard({ user }) {
     }
   };
 
+  const clearMealPlan = async () => {
+    if (!window.confirm('Are you sure you want to clear the entire week? This cannot be undone.')) {
+      return;
+    }
+    
+    const emptyPlan = {
+      week_start_date: currentWeekStart,
+      meals: {
+        monday: null,
+        tuesday: null,
+        wednesday: null,
+        thursday: null,
+        friday: null,
+        saturday: null,
+        sunday: null
+      }
+    };
+    
+    setMealPlan(emptyPlan);
+    
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/meal-plans`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(emptyPlan)
+      });
+      if (response.ok) {
+        alert('✅ Week cleared!');
+      }
+    } catch (error) {
+      console.error('Error clearing meal plan:', error);
+    }
+  };
+
   const updateMealPlanRecipe = (day, recipeId) => {
     setMealPlan(prev => ({
       ...prev,
