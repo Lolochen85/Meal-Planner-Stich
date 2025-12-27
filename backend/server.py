@@ -86,7 +86,7 @@ class MealPlan(BaseModel):
     plan_id: str = Field(default_factory=lambda: f"plan_{uuid.uuid4().hex[:12]}")
     user_id: Optional[str] = None  # Optional for input, set by backend
     week_start_date: str  # YYYY-MM-DD
-    meals: Dict[str, Dict[str, Optional[str]]]  # {"monday": {"breakfast": recipe_id, "lunch": recipe_id, "dinner": recipe_id}}
+    meals: Dict[str, Optional[str]]  # {"monday": recipe_id, "tuesday": recipe_id, ...} - only dinners
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class ShoppingList(BaseModel):
