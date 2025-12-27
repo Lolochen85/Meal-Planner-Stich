@@ -377,10 +377,29 @@ async def get_meal_plans(request: Request, week_start_date: Optional[str] = None
     return plans
 
 @app.post("/api/meal-plans")
-async def create_meal_plan(plan: MealPlan, request: Request):
+async def create_meal_plan(request: Request):
     """Create or update meal plan for a week"""
     user = await authenticate_request(request)
-    plan.user_id = user.user_id
+    
+    # Get raw JSON to debug
+    try:
+        body = await request.json()
+        print(f"DEBUG: Received meal plan data: {body}")
+        print(f"DEBUG: Meals type: {type(body.get('meals'))}")
+        print(f"DEBUG: Meals content: {body.get('meals')}")
+        
+        # Manually create MealPlan object
+        plan = MealPlan(
+            week_start_date=body['week_start_date'],
+            meals=body['meals'],
+            user_id=user.user_id
+        )
+        
+        print(f"DEBUG: Created plan object: {plan}")
+        
+    except Exception as e:
+        print(f"DEBUG: Error parsing meal plan: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Invalid meal plan data: {str(e)}")
     
     # Check if plan exists for this week
     existing = await meal_plans_collection.find_one(
