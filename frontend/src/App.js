@@ -406,6 +406,36 @@ function Dashboard({ user }) {
     }
   };
 
+  const addPantryItem = async (item) => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/pantry-items`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(item)
+      });
+      if (response.ok) {
+        fetchPantryItems();
+      }
+    } catch (error) {
+      console.error('Error adding pantry item:', error);
+    }
+  };
+
+  const deletePantryItem = async (itemId) => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/pantry-items/${itemId}`, {
+        method: 'DELETE',
+        credentials: 'include'
+      });
+      if (response.ok) {
+        fetchPantryItems();
+      }
+    } catch (error) {
+      console.error('Error deleting pantry item:', error);
+    }
+  };
+
   return (
     <div className="dashboard">
       {/* Header */}
