@@ -263,15 +263,23 @@ async def delete_fridge_item(item_id: str, request: Request):
 
 # Recipe Endpoints
 @app.get("/api/recipes")
-async def get_recipes(request: Request):
-    """Get all recipes (pre-populated + user's custom recipes)"""
+async def get_recipes(request: Request, category: Optional[str] = None):
+    """Get all recipes (pre-populated + user's custom recipes), optionally filtered by category"""
     user = await authenticate_request(request)
     # Get pre-populated recipes and user's custom recipes
-    recipes = await recipes_collection.find(
-        {"$or": [{"user_id": None}, {"user_id": user.user_id}]},
-        {"_id": 0}
-    ).to_list(length=None)
+    query = {"$or": [{"user_id": None}, {"user_id": user.user_id}]}
+    if category:
+        query["category"] = category
+    
+    recipes = await recipes_collection.find(query, {"_id": 0}).to_list(length=None)
     return recipes
+
+@app.get("/api/recipes/categories")
+async def get_recipe_categories(request: Request):
+    """Get all available recipe categories"""
+    await authenticate_request(request)
+    categories = await recipes_collection.distinct("category", {"user_id": None})
+    return {"categories": categories}
 
 @app.post("/api/recipes")
 async def create_recipe(recipe: Recipe, request: Request):
