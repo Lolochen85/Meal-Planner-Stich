@@ -451,9 +451,20 @@ async def generate_shopping_list(request: Request, body: Dict[str, str]):
     # Get all recipes for the week
     recipe_ids = set()
     # New structure: meals is flat dict {day: recipe_id}
-    for recipe_id in meal_plan["meals"].values():
+    print(f"DEBUG Shopping List: meal_plan['meals'] = {meal_plan['meals']}")
+    print(f"DEBUG Shopping List: meal_plan['meals'] type = {type(meal_plan['meals'])}")
+    
+    for day, recipe_id in meal_plan["meals"].items():
+        print(f"DEBUG: Day {day}, recipe_id = {recipe_id}, type = {type(recipe_id)}")
         if recipe_id:
-            recipe_ids.add(recipe_id)
+            # Ensure recipe_id is a string, not a dict
+            if isinstance(recipe_id, dict):
+                # If it's a dict, try to extract recipe_id field
+                recipe_id = recipe_id.get('recipe_id', None)
+            if recipe_id and isinstance(recipe_id, str):
+                recipe_ids.add(recipe_id)
+    
+    print(f"DEBUG: Final recipe_ids = {recipe_ids}")
     
     if not recipe_ids:
         raise HTTPException(status_code=400, detail="No recipes planned for this week")
