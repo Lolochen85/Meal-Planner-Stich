@@ -196,14 +196,16 @@ function Dashboard({ user }) {
         const data = await response.json();
         setRecipes(data);
         
-        // Categorize recipes
-        const batch = data.filter(r => r.is_batch_cooking);
-        const derivatives = data.filter(r => r.batch_base_id && !r.is_batch_cooking);
-        const standalone = data.filter(r => !r.is_batch_cooking && !r.batch_base_id);
+        // Group recipes by category
+        const grouped = data.reduce((acc, recipe) => {
+          const cat = recipe.category || 'Other';
+          if (!acc[cat]) acc[cat] = [];
+          acc[cat].push(recipe);
+          return acc;
+        }, {});
         
-        setBatchRecipes(batch);
-        setDerivativeRecipes(derivatives);
-        setStandaloneRecipes(standalone);
+        setRecipesByCategory(grouped);
+        setCategories(Object.keys(grouped));
       }
     } catch (error) {
       console.error('Error fetching recipes:', error);
