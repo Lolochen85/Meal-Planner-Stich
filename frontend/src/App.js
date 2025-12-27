@@ -719,15 +719,27 @@ function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan,
 
   const exportToPDF = async () => {
     try {
-      const element = document.querySelector('.week-planner');
-      if (!element) return;
+      const planner = document.querySelector('.week-planner');
+      if (!planner) return;
 
-      // Ensure only image, title and prep time are effectively visible/used
+      // Temporarily hide protein info so PDF only shows picture, title and prep time
+      const proteinEls = planner.querySelectorAll('.meal-protein');
+      const previousDisplay = [];
+      proteinEls.forEach((el, idx) => {
+        previousDisplay[idx] = el.style.display;
+        el.style.display = 'none';
+      });
+
       const scale = 2;
-      const canvas = await html2canvas(element, {
+      const canvas = await html2canvas(planner, {
         scale,
         useCORS: true,
         backgroundColor: '#ffffff'
+      });
+
+      // Restore protein visibility for on-screen view
+      proteinEls.forEach((el, idx) => {
+        el.style.display = previousDisplay[idx];
       });
 
       const imgData = canvas.toDataURL('image/png');
@@ -735,18 +747,26 @@ function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan,
       const pageWidth = pdf.internal.pageSize.getWidth();
       const pageHeight = pdf.internal.pageSize.getHeight();
 
-      // We want everything on one page, so scale image to fit inside page
-      const imgWidth = pageWidth;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      // Scale image so that the entire week fits on a single page
+      const imgAspect = canvas.width / canvas.height;
+      const pageAspect = pageWidth / pageHeight;
 
-      // If height is larger than page, scale down further
-      const finalHeight = imgHeight > pageHeight ? pageHeight : imgHeight;
-      const finalWidth = (canvas.width * finalHeight) / canvas.height;
+      let renderWidth;
+      let renderHeight;
+      if (imgAspect > pageAspect) {
+        // Image is relatively wider than the page
+        renderWidth = pageWidth;
+        renderHeight = renderWidth / imgAspect;
+      } else {
+        // Image is relatively taller than the page
+        renderHeight = pageHeight;
+        renderWidth = renderHeight * imgAspect;
+      }
 
-      const offsetX = (pageWidth - finalWidth) / 2;
-      const offsetY = (pageHeight - finalHeight) / 2;
+      const offsetX = (pageWidth - renderWidth) / 2;
+      const offsetY = (pageHeight - renderHeight) / 2;
 
-      pdf.addImage(imgData, 'PNG', offsetX, offsetY, finalWidth, finalHeight);
+      pdf.addImage(imgData, 'PNG', offsetX, offsetY, renderWidth, renderHeight);
       pdf.save(`weekly-meal-plan-${currentWeekStart}.pdf`);
     } catch (err) {
       console.error('Error exporting PDF', err);
