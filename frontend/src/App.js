@@ -527,6 +527,14 @@ function Dashboard({ user }) {
           />
         )}
 
+        {activeTab === 'pantry' && (
+          <PantryTab
+            pantryItems={pantryItems}
+            addPantryItem={addPantryItem}
+            deletePantryItem={deletePantryItem}
+          />
+        )}
+
         {activeTab === 'shopping' && (
           <ShoppingListTab
             shoppingList={shoppingList}
