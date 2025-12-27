@@ -717,9 +717,41 @@ function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan,
     return recipes.find(r => r.recipe_id === recipeId);
   };
 
-  const exportToPDF = () => {
-    // Use browser print for now; PDF export will rely on print-to-PDF
-    window.print();
+  const exportToPDF = async () => {
+    try {
+      const element = document.querySelector('.week-planner');
+      if (!element) return;
+
+      // Ensure only image, title and prep time are effectively visible/used
+      const scale = 2;
+      const canvas = await html2canvas(element, {
+        scale,
+        useCORS: true,
+        backgroundColor: '#ffffff'
+      });
+
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+
+      // We want everything on one page, so scale image to fit inside page
+      const imgWidth = pageWidth;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+      // If height is larger than page, scale down further
+      const finalHeight = imgHeight > pageHeight ? pageHeight : imgHeight;
+      const finalWidth = (canvas.width * finalHeight) / canvas.height;
+
+      const offsetX = (pageWidth - finalWidth) / 2;
+      const offsetY = (pageHeight - finalHeight) / 2;
+
+      pdf.addImage(imgData, 'PNG', offsetX, offsetY, finalWidth, finalHeight);
+      pdf.save(`weekly-meal-plan-${currentWeekStart}.pdf`);
+    } catch (err) {
+      console.error('Error exporting PDF', err);
+      alert('Failed to export PDF. Please try again.');
+    }
   };
 
   return (
