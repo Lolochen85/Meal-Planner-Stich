@@ -569,6 +569,55 @@ body {
   align-items: center;
   flex-wrap: wrap;
   gap: 16px;
+  margin-bottom: 32px;
+}
+
+.planner-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Print/PDF Styles */
+@media print {
+  /* Hide everything except meal planner */
+  .dashboard-header,
+  .dashboard-nav,
+  .planner-actions,
+  .modal-overlay,
+  button {
+    display: none !important;
+  }
+  
+  /* Reset colors for print */
+  body {
+    background: white;
+    color: black;
+  }
+  
+  .meal-planner-content {
+    background: white;
+    color: black;
+  }
+  
+  .day-planner-card {
+    border: 1px solid #000;
+    page-break-inside: avoid;
+    background: white;
+  }
+  
+  .planned-meal-image {
+    filter: grayscale(50%);
+  }
+  
+  /* Print title */
+  .planner-header::before {
+    content: "Weekly Meal Plan";
+    display: block;
+    font-size: 24px;
+    font-weight: bold;
+    margin-bottom: 16px;
+  }
 }
 
 .week-planner {
