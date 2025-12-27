@@ -236,3 +236,5 @@ agent_communication:
     message: "Starting comprehensive backend API testing for weekly meal planner app. Will test all endpoints with proper authentication using session tokens."
   - agent: "testing"
     message: "✅ BACKEND TESTING COMPLETED SUCCESSFULLY! All 7 backend tasks are working correctly. Fixed critical Pydantic model issues where user_id was required in request bodies for fridge items and meal plans. All endpoints now properly handle authentication, CRUD operations, AI suggestions, and shopping list generation. The application is ready for production use."
+  - agent: "testing"
+    message: "✅ CRITICAL MEAL PLAN & SHOPPING LIST TESTS COMPLETED! Tested the NEW flat meal plan structure as requested. All critical functionality working: 1) Meal plan save with flat structure {'monday': 'recipe_id', 'tuesday': 'recipe_id', 'wednesday': null, ...} ✅ 2) Shopping list generation from flat structure meal plan ✅ 3) Null recipe ID handling ✅. Both endpoints handle the new structure perfectly without errors."
