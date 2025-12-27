@@ -161,10 +161,11 @@ function RecipeCard({ recipe, onClick }) {
 function Dashboard({ user }) {
   const [activeTab, setActiveTab] = useState('recipes');
   const [recipes, setRecipes] = useState([]);
-  const [batchRecipes, setBatchRecipes] = useState([]);
-  const [derivativeRecipes, setDerivativeRecipes] = useState([]);
-  const [standaloneRecipes, setStandaloneRecipes] = useState([]);
+  const [recipesByCategory, setRecipesByCategory] = useState({});
+  const [categories, setCategories] = useState([]);
   const [selectedRecipe, setSelectedRecipe] = useState(null);
+  const [showQuickAdd, setShowQuickAdd] = useState(false);
+  const [quickAddRecipe, setQuickAddRecipe] = useState(null);
   const [mealPlan, setMealPlan] = useState(null);
   const [fridgeItems, setFridgeItems] = useState([]);
   const [shoppingList, setShoppingList] = useState([]);
