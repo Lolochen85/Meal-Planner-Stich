@@ -197,6 +197,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ Shopping list generation working correctly. Aggregates ingredients from meal plan recipes, subtracts existing fridge items, and generates organized shopping list with 6 items. Properly handles case when no meal plan exists (returns 404). Smart ingredient aggregation and fridge inventory consideration."
+      - working: true
+        agent: "testing"
+        comment: "✅ CRITICAL TEST PASSED: Shopping list generation works perfectly with NEW flat meal plan structure. Generated shopping list with 13 items from meal plan with flat structure. Handles null recipe IDs gracefully without crashing."
 
   - task: "Health check endpoint"
     implemented: true
