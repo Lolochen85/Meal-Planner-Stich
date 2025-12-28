@@ -220,6 +220,18 @@ function Dashboard({ user }) {
     } catch (error) {
       console.error('Error fetching recipes:', error);
     }
+  const fetchFavorites = async () => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/favorites`, { credentials: 'include' });
+      if (response.ok) {
+        const data = await response.json();
+        setFavorites(data);
+      }
+    } catch (error) {
+      console.error('Error fetching favorites:', error);
+    }
+  };
+
   };
 
   const fetchMealPlan = async () => {
