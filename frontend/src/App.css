@@ -379,6 +379,49 @@ body {
   background: var(--brand-hover);
   transform: scale(1.02);
 
+.recipe-card-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.favorite-btn {
+  border: none;
+  background: transparent;
+  color: #888;
+  font-size: 18px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.favorite-btn.is-favorite {
+  color: #ffd700;
+}
+
+.favorites-content {
+  padding: 24px;
+}
+
+.favorites-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.favorites-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.favorites-empty {
+  padding: 48px 24px;
+  text-align: center;
+}
+
+
 .batch-tag-base {
   padding: 2px 8px;
   border-radius: 999px;
