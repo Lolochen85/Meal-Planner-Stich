@@ -508,6 +508,34 @@ function Dashboard({ user }) {
     } catch (error) {
       console.error('Error deleting pantry item:', error);
     }
+  const toggleFavorite = async (recipe) => {
+    try {
+      const isFav = favorites.some((f) => f.recipe_id === recipe.recipe_id);
+      if (isFav) {
+        const response = await fetch(`${BACKEND_URL}/api/favorites/${recipe.recipe_id}`, {
+          method: 'DELETE',
+          credentials: 'include',
+        });
+        if (response.ok) {
+          setFavorites((prev) => prev.filter((f) => f.recipe_id !== recipe.recipe_id));
+        }
+      } else {
+        const response = await fetch(`${BACKEND_URL}/api/favorites`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ recipe_id: recipe.recipe_id }),
+        });
+        if (response.ok) {
+          // Re-fetch favorites to keep in sync
+          fetchFavorites();
+        }
+      }
+    } catch (error) {
+      console.error('Error toggling favorite:', error);
+    }
+  };
+
   };
 
   const updatePantryItem = async (itemId, updates) => {
