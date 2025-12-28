@@ -585,6 +585,7 @@ def get_comprehensive_recipes():
         {
             "recipe_id": f"recipe_{uuid.uuid4().hex[:12]}",
             "user_id": None,
+            "batch_group": halloumi_batch_group,
             "name": "Grilled Halloumi Salad",
             "description": "Fresh summer salad with grilled halloumi. 22g protein.",
             "prep_time": "15 mins",
