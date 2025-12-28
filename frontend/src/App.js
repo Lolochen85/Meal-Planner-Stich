@@ -599,6 +599,7 @@ function Dashboard({ user }) {
             saveMealPlan={saveMealPlan}
             clearMealPlan={clearMealPlan}
             currentWeekStart={currentWeekStart}
+            onOpenRecipe={setSelectedRecipe}
           />
         )}
 
@@ -739,7 +740,7 @@ function RecipeDetailsModal({ recipe, onClose }) {
 }
 
 // Meal Planner Tab (Dinner Only)
-function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan, clearMealPlan, currentWeekStart }) {
+function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan, clearMealPlan, currentWeekStart, onOpenRecipe }) {
   const [selectedDay, setSelectedDay] = useState(null);
   const [showRecipeSelector, setShowRecipeSelector] = useState(false);
 
