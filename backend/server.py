@@ -603,19 +603,7 @@ async def generate_shopping_list(request: Request, body: Dict[str, str]):
     return {"items": shopping_list}
 
 # Initialize Pre-populated Recipes
-@app.on_event("startup")
-async def initialize_recipes():
-    """Add MOB-style high-protein freezable batch cooking recipes with categories"""
-    existing_count = await recipes_collection.count_documents({"user_id": None})
-    if existing_count > 0:
-        return  # Recipes already initialized
-    
-    # Import comprehensive recipe database
-    from comprehensive_recipes import get_comprehensive_recipes
-    mob_recipes = get_comprehensive_recipes()
-    
-    if mob_recipes:
-        await recipes_collection.insert_many(mob_recipes)
+# (Replaced by enhanced initialize_recipes below that also calls Spoonacular)
 
 # Spoonacular integration: fetch and cache additional recipes
 async def fetch_spoonacular_recipes():
