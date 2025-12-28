@@ -971,7 +971,7 @@ function FridgeTab({ fridgeItems, addFridgeItem, deleteFridgeItem, updateFridgeI
     <div className="fridge-content">
       <div className="fridge-header">
         <h2 className="heading-3">🧊 Fridge Inventory</h2>
-        <button onClick={() => setShowAddForm(true)} className="btn-primary">+ Add Item</button>
+        <button onClick={openAddForm} className="btn-primary">+ Add Item</button>
       </div>
 
       <div className="fridge-grid">
