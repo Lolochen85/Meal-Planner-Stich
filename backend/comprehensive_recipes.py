@@ -476,9 +476,12 @@ def get_comprehensive_recipes():
     ])
     
     # ===== FISH & SEAFOOD - 10 RECIPES =====
+    salmon_batch_id = f"recipe_{uuid.uuid4().hex[:12]}"
+    salmon_batch_group = "Batch C"
+
     recipes.extend([
         {
-            "recipe_id": f"recipe_{uuid.uuid4().hex[:12]}",
+            "recipe_id": salmon_batch_id,
             "user_id": None,
             "name": "🔥 BATCH: Teriyaki Salmon",
             "description": "Glazed salmon - make ahead! 40g protein.",
