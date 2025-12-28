@@ -979,7 +979,10 @@ function FridgeTab({ fridgeItems, addFridgeItem, deleteFridgeItem, updateFridgeI
           <div key={item.item_id} className={`fridge-item ${isExpired(item.expiry_date) ? 'expired' : ''} ${isExpiringSoon(item.expiry_date) ? 'expiring-soon' : ''}`}>
             <div className="fridge-item-header">
               <h4 className="heading-4">{item.name}</h4>
-              <button onClick={() => deleteFridgeItem(item.item_id)} className="delete-btn">×</button>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button onClick={() => openEditForm(item)} className="btn-secondary" style={{ padding: '4px 8px', fontSize: '12px' }}>Edit</button>
+                <button onClick={() => deleteFridgeItem(item.item_id)} className="delete-btn">×</button>
+              </div>
             </div>
             <div className="fridge-item-details">
               <div className="detail-row"><span className="label">Quantity:</span><span>{item.quantity}</span></div>
