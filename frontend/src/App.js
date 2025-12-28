@@ -173,6 +173,7 @@ function Dashboard({ user }) {
   const [pantryItems, setPantryItems] = useState([]);
   const [shoppingList, setShoppingList] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [favorites, setFavorites] = useState([]);
   const navigate = useNavigate();
 
   // Helper: clear shopping list state
