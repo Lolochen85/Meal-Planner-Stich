@@ -569,10 +569,10 @@ function Dashboard({ user }) {
                           <span>🍳 {recipe.cook_time}</span>
                           <span>💪 {recipe.protein_per_serving}</span>
                           {recipe.is_batch_cooking && (
-                            <span className="batch-tag-base">Batch Base</span>
+                            <span className="batch-tag-base">{recipe.batch_group || 'Batch Base'}</span>
                           )}
                           {recipe.batch_base_id && !recipe.is_batch_cooking && (
-                            <span className="batch-tag-meal">Batch Meal</span>
+                            <span className="batch-tag-meal">{recipe.batch_group ? `${recipe.batch_group} Meal` : 'Batch Meal'}</span>
                           )}
                         </div>
                         <p className="recipe-card-description">{recipe.description}</p>
