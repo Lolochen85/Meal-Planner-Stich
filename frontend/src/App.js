@@ -601,6 +601,7 @@ function Dashboard({ user }) {
             fridgeItems={fridgeItems}
             addFridgeItem={addFridgeItem}
             deleteFridgeItem={deleteFridgeItem}
+            updateFridgeItem={updateFridgeItem}
           />
         )}
 
@@ -609,6 +610,7 @@ function Dashboard({ user }) {
             pantryItems={pantryItems}
             addPantryItem={addPantryItem}
             deletePantryItem={deletePantryItem}
+            updatePantryItem={updatePantryItem}
           />
         )}
 
