@@ -76,6 +76,7 @@ class Recipe(BaseModel):
     recipe_id: str = Field(default_factory=lambda: f"recipe_{uuid.uuid4().hex[:12]}")
     user_id: Optional[str] = None  # None for pre-populated recipes
     name: str
+    batch_group: Optional[str] = None  # e.g. "Batch A", "Batch B" for grouping batch sets
     description: str
     prep_time: str
     cook_time: str
