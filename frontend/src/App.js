@@ -914,14 +914,37 @@ function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan,
 }
 
 // Fridge Tab
-function FridgeTab({ fridgeItems, addFridgeItem, deleteFridgeItem }) {
+function FridgeTab({ fridgeItems, addFridgeItem, deleteFridgeItem, updateFridgeItem }) {
   const [showAddForm, setShowAddForm] = useState(false);
+  const [editingItemId, setEditingItemId] = useState(null);
   const [formData, setFormData] = useState({ name: '', quantity: '', category: 'Other', expiry_date: '' });
+
+  const openAddForm = () => {
+    setEditingItemId(null);
+    setFormData({ name: '', quantity: '', category: 'Other', expiry_date: '' });
+    setShowAddForm(true);
+  };
+
+  const openEditForm = (item) => {
+    setEditingItemId(item.item_id);
+    setFormData({
+      name: item.name || '',
+      quantity: item.quantity || '',
+      category: item.category || 'Other',
+      expiry_date: item.expiry_date || ''
+    });
+    setShowAddForm(true);
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    addFridgeItem(formData);
+    if (editingItemId) {
+      updateFridgeItem(editingItemId, formData);
+    } else {
+      addFridgeItem(formData);
+    }
     setFormData({ name: '', quantity: '', category: 'Other', expiry_date: '' });
+    setEditingItemId(null);
     setShowAddForm(false);
   };
 
