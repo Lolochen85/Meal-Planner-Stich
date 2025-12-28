@@ -1136,7 +1136,7 @@ function PantryTab({ pantryItems, addPantryItem, deletePantryItem, updatePantryI
         <div className="modal-overlay" onClick={() => setShowAddForm(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h3 className="heading-3">Add Pantry Item</h3>
+              <h3 className="heading-3">{editingItemId ? 'Edit Pantry Item' : 'Add Pantry Item'}</h3>
               <button className="close-btn" onClick={() => setShowAddForm(false)}>×</button>
             </div>
             <form onSubmit={handleSubmit} className="fridge-form">
