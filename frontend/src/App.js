@@ -874,6 +874,12 @@ function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan,
                     <div className="meal-meta">
                       <span className="meal-prep">⏱️ {recipe.prep_time}</span>
                       <span className="meal-protein">💪 {recipe.protein_per_serving}</span>
+                      {recipe.is_batch_cooking && (
+                        <span className="batch-tag-base">Batch Base</span>
+                      )}
+                      {recipe.batch_base_id && !recipe.is_batch_cooking && (
+                        <span className="batch-tag-meal">Batch Meal</span>
+                      )}
                     </div>
                   </div>
                 </div>

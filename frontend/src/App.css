@@ -378,6 +378,27 @@ body {
 .btn-quick-add:hover {
   background: var(--brand-hover);
   transform: scale(1.02);
+
+.batch-tag-base {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(229, 9, 20, 0.15);
+  color: #ff6b6b;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.batch-tag-meal {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(147, 51, 234, 0.15);
+  color: #c4b5fd;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
 }
 
 .category-section {
