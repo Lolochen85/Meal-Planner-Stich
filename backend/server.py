@@ -266,7 +266,7 @@ async def update_fridge_item(item_id: str, item: FridgeItem, request: Request):
 async def delete_fridge_item(item_id: str, request: Request):
     """Delete fridge item"""
     user = await authenticate_request(request)
-    result = await fridge_items_collection.delete_one({" item_id": item_id, "user_id": user.user_id})
+    result = await fridge_items_collection.delete_one({"item_id": item_id, "user_id": user.user_id})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Item not found")
     return {"message": "Item deleted successfully"}
