@@ -53,6 +53,7 @@ def get_comprehensive_recipes():
         {
             "recipe_id": f"recipe_{uuid.uuid4().hex[:12]}",
             "user_id": None,
+            "batch_group": beef_batch_group,
             "name": "Beef Ragu Pappardelle",
             "description": "Quick pasta using your beef ragu batch. 32g protein.",
             "prep_time": "5 mins",
