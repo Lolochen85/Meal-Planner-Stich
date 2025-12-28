@@ -625,6 +625,9 @@ function Dashboard({ user }) {
             shoppingList={shoppingList}
             loading={loading}
             generateShoppingList={generateShoppingList}
+            mealPlan={mealPlan}
+            recipes={recipes}
+            onOpenRecipe={setSelectedRecipe}
           />
         )}
       </main>
@@ -1189,7 +1192,7 @@ function PantryTab({ pantryItems, addPantryItem, deletePantryItem, updatePantryI
 }
 
 // Shopping List Tab
-function ShoppingListTab({ shoppingList, loading, generateShoppingList }) {
+function ShoppingListTab({ shoppingList, loading, generateShoppingList, mealPlan, recipes, onOpenRecipe }) {
   const [checkedItems, setCheckedItems] = useState({});
 
   // Group by category for display
