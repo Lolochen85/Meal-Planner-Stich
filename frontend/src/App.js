@@ -496,6 +496,22 @@ function Dashboard({ user }) {
     }
   };
 
+  const updatePantryItem = async (itemId, updates) => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/pantry-items/${itemId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(updates)
+      });
+      if (response.ok) {
+        fetchPantryItems();
+      }
+    } catch (error) {
+      console.error('Error updating pantry item:', error);
+    }
+  };
+
   return (
     <div className="dashboard">
       {/* Header */}
