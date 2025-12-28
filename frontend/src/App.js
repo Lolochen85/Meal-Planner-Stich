@@ -197,6 +197,7 @@ function Dashboard({ user }) {
     else if (activeTab === 'fridge') fetchFridgeItems();
     else if (activeTab === 'pantry') fetchPantryItems();
     else if (activeTab === 'shopping') generateShoppingList();
+    else if (activeTab === 'favorites') fetchFavorites();
   }, [activeTab]);
 
   const fetchRecipes = async () => {
