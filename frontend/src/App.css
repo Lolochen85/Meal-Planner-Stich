@@ -738,6 +738,31 @@ body {
 .recipe-selector-item:hover {
   border-color: var(--brand-primary);
   transform: scale(1.05);
+
+.shopping-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.shopping-checkbox {
+  width: 18px;
+  height: 18px;
+}
+
+.shopping-item-text .item-name,
+.shopping-item-text .item-quantity,
+.shopping-item-text .item-note {
+  transition: color 0.2s ease, text-decoration-color 0.2s ease, opacity 0.2s ease;
+}
+
+.shopping-item.checked .shopping-item-text .item-name,
+.shopping-item.checked .shopping-item-text .item-quantity,
+.shopping-item.checked .shopping-item-text .item-note {
+  text-decoration: line-through;
+  opacity: 0.5;
+}
+
 }
 
 .selector-image {
