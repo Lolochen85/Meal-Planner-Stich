@@ -549,6 +549,8 @@ def get_comprehensive_recipes():
     ])
     
     # ===== VEGETARIAN (WITH HALLOUMI!) - 10 RECIPES =====
+    halloumi_batch_group = "Batch D"
+
     recipes.extend([
         {
             "recipe_id": f"recipe_{uuid.uuid4().hex[:12]}",
