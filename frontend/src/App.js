@@ -1256,6 +1256,7 @@ function ShoppingListTab({ shoppingList, loading, generateShoppingList, mealPlan
                 {items.map((item, idx) => {
                   const key = `${category}-${idx}`;
                   const checked = !!checkedItems[key];
+                  const relatedRecipe = findRelatedRecipe(item.name);
                   return (
                     <li
                       key={key}
@@ -1265,13 +1266,28 @@ function ShoppingListTab({ shoppingList, loading, generateShoppingList, mealPlan
                       <input
                         type="checkbox"
                         checked={checked}
-                        onChange={() => toggleItem(category, idx)}
+                        onChange={(e) => {
+                          e.stopPropagation();
+                          toggleItem(category, idx);
+                        }}
                         className="shopping-checkbox"
                       />
                       <div className="shopping-item-text">
                         <span className="item-name">{item.name}</span>
                         <span className="item-quantity">{item.quantity}</span>
                         {item.note && <span className="item-note">{item.note}</span>}
+                        {relatedRecipe && (
+                          <button
+                            type="button"
+                            className="btn-link view-recipe-link"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenRecipe(relatedRecipe);
+                            }}
+                          >
+                            View recipe
+                          </button>
+                        )}
                       </div>
                     </li>
                   );
