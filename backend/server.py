@@ -539,17 +539,61 @@ async def generate_shopping_list(request: Request, body: Dict[str, str]):
     # Get fridge items
     fridge_items = await fridge_items_collection.find({"user_id": user.user_id}, {"_id": 0}).to_list(length=None)
     fridge_items_map = {item["name"].lower(): item for item in fridge_items}
+
+    # Get pantry items
+    pantry_items = await pantry_items_collection.find({"user_id": user.user_id}, {"_id": 0}).to_list(length=None)
+    pantry_items_map = {item["name"].lower(): item for item in pantry_items}
     
-    # Subtract fridge items from needed ingredients
+    # Enrich needed ingredients with availability info from fridge and pantry
     shopping_list = []
     for name, ingredient in needed_ingredients.items():
-        if name in fridge_items_map:
-            # Item exists in fridge - mark it but still add to list with note
-            ingredient["note"] = f"Check fridge (have {fridge_items_map[name]['quantity']})"
-            shopping_list.append(ingredient)
+        availability_sources = []
+        available_quantity_parts = []
+        enough_flag = False  # Best-effort boolean if we can compare quantities
+
+        # Helper: try to extract a numeric amount from a quantity string (very simple)
+        def parse_simple_amount(q: str):
+            try:
+                # Take the first token that looks like a number
+                token = (q or "").split()[0]
+                return float(token)
+            except Exception:
+                return None
+
+        needed_amount = parse_simple_amount(ingredient.get("quantity", ""))
+
+        fridge_item = fridge_items_map.get(name)
+        pantry_item = pantry_items_map.get(name)
+
+        if fridge_item:
+            availability_sources.append("fridge")
+            available_quantity_parts.append(f"Fridge: {fridge_item['quantity']}")
+        if pantry_item:
+            availability_sources.append("pantry")
+            available_quantity_parts.append(f"Pantry: {pantry_item['quantity']}")
+
+        # Very simple "enough" check: only when we have a clean number and a single source
+        if needed_amount is not None and (fridge_item or pantry_item) and not (fridge_item and pantry_item):
+            source_item = fridge_item or pantry_item
+            available_amount = parse_simple_amount(source_item.get("quantity", ""))
+            if available_amount is not None and available_amount >= needed_amount:
+                enough_flag = True
+
+        # Build note text for UI
+        if availability_sources:
+            ingredient["available_in"] = availability_sources
+            ingredient["available_quantity"] = " ; ".join(available_quantity_parts)
+            ingredient["enough_available"] = enough_flag
+
+            if enough_flag:
+                ingredient["note"] = f"Already available ({ingredient['available_quantity']}) — should be enough."
+            else:
+                ingredient["note"] = f"Some available ({ingredient['available_quantity']}) — please check if enough."
         else:
-            # Need to buy this item
-            shopping_list.append(ingredient)
+            ingredient["available_in"] = []
+            ingredient["enough_available"] = False
+
+        shopping_list.append(ingredient)
     
     # Sort by category
     shopping_list.sort(key=lambda x: x.get("category", "Other"))

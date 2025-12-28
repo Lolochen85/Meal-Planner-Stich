@@ -450,6 +450,22 @@ function Dashboard({ user }) {
     }
   };
 
+  const updateFridgeItem = async (itemId, updates) => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/fridge-items/${itemId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(updates)
+      });
+      if (response.ok) {
+        fetchFridgeItems();
+      }
+    } catch (error) {
+      console.error('Error updating fridge item:', error);
+    }
+  };
+
   const addPantryItem = async (item) => {
     try {
       const response = await fetch(`${BACKEND_URL}/api/pantry-items`, {
