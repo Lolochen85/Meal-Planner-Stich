@@ -30,6 +30,8 @@ EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY")
 client = AsyncIOMotorClient(MONGO_URL)
 db = client[DB_NAME]
 
+SPOONACULAR_API_KEY = os.environ.get("SPOONACULAR_API_KEY")
+
 # Collections
 users_collection = db["users"]
 sessions_collection = db["user_sessions"]
