@@ -1190,12 +1190,28 @@ function PantryTab({ pantryItems, addPantryItem, deletePantryItem, updatePantryI
 
 // Shopping List Tab
 function ShoppingListTab({ shoppingList, loading, generateShoppingList }) {
+  const [checkedItems, setCheckedItems] = useState({});
+
+  // Group by category for display
   const groupedItems = shoppingList.reduce((acc, item) => {
     const category = item.category || 'Other';
     if (!acc[category]) acc[category] = [];
     acc[category].push(item);
     return acc;
   }, {});
+
+  // Reset checklist when a new shopping list is generated
+  useEffect(() => {
+    setCheckedItems({});
+  }, [shoppingList]);
+
+  const toggleItem = (category, index) => {
+    const key = `${category}-${index}`;
+    setCheckedItems(prev => ({
+      ...prev,
+      [key]: !prev[key]
+    }));
+  };
 
   return (
     <div className="shopping-content">
@@ -1217,13 +1233,29 @@ function ShoppingListTab({ shoppingList, loading, generateShoppingList }) {
             <div key={category} className="shopping-category">
               <h3 className="heading-4">{category}</h3>
               <ul className="shopping-items">
-                {items.map((item, idx) => (
-                  <li key={idx} className="shopping-item">
-                    <span className="item-name">{item.name}</span>
-                    <span className="item-quantity">{item.quantity}</span>
-                    {item.note && <span className="item-note">{item.note}</span>}
-                  </li>
-                ))}
+                {items.map((item, idx) => {
+                  const key = `${category}-${idx}`;
+                  const checked = !!checkedItems[key];
+                  return (
+                    <li
+                      key={key}
+                      className={`shopping-item ${checked ? 'checked' : ''}`}
+                      onClick={() => toggleItem(category, idx)}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleItem(category, idx)}
+                        className="shopping-checkbox"
+                      />
+                      <div className="shopping-item-text">
+                        <span className="item-name">{item.name}</span>
+                        <span className="item-quantity">{item.quantity}</span>
+                        {item.note && <span className="item-note">{item.note}</span>}
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           ))}
