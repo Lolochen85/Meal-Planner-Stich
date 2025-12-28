@@ -1101,7 +1101,7 @@ function PantryTab({ pantryItems, addPantryItem, deletePantryItem, updatePantryI
     <div className="fridge-content">
       <div className="fridge-header">
         <h2 className="heading-3">🏺 Pantry Inventory</h2>
-        <button onClick={() => setShowAddForm(true)} className="btn-primary">+ Add Item</button>
+        <button onClick={openAddForm} className="btn-primary">+ Add Item</button>
       </div>
 
       <div className="fridge-grid">
