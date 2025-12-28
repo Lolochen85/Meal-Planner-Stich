@@ -357,6 +357,50 @@ async def get_recipe(recipe_id: str, request: Request):
 async def delete_recipe(recipe_id: str, request: Request):
     """Delete user's custom recipe"""
     user = await authenticate_request(request)
+
+# Favorites Endpoints
+@app.get("/api/favorites")
+async def get_favorites(request: Request):
+    """Get all favorite recipes for the current user"""
+    user = await authenticate_request(request)
+    favs = await favorites_collection.find({"user_id": user.user_id}, {"_id": 0}).to_list(length=None)
+    recipe_ids = [f["recipe_id"] for f in favs]
+    if not recipe_ids:
+        return []
+    recipes = await recipes_collection.find({"recipe_id": {"$in": recipe_ids}}, {"_id": 0}).to_list(length=None)
+    return recipes
+
+
+@app.post("/api/favorites")
+async def add_favorite(body: Dict[str, str], request: Request):
+    """Add a recipe to favorites"""
+    user = await authenticate_request(request)
+    recipe_id = body.get("recipe_id")
+    if not recipe_id:
+        raise HTTPException(status_code=400, detail="recipe_id is required")
+
+    # Ensure recipe exists
+    recipe = await recipes_collection.find_one({"recipe_id": recipe_id}, {"_id": 0})
+    if not recipe:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+
+    await favorites_collection.update_one(
+        {"user_id": user.user_id, "recipe_id": recipe_id},
+        {"$set": {"user_id": user.user_id, "recipe_id": recipe_id}},
+        upsert=True,
+    )
+    return {"message": "Added to favorites"}
+
+
+@app.delete("/api/favorites/{recipe_id}")
+async def remove_favorite(recipe_id: str, request: Request):
+    """Remove recipe from favorites"""
+    user = await authenticate_request(request)
+    result = await favorites_collection.delete_one({"user_id": user.user_id, "recipe_id": recipe_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Favorite not found")
+    return {"message": "Removed from favorites"}
+
     result = await recipes_collection.delete_one({"recipe_id": recipe_id, "user_id": user.user_id, "is_user_created": True})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Recipe not found or not deletable")
