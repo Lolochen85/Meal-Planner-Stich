@@ -368,10 +368,12 @@ def get_comprehensive_recipes():
     
     # ===== POULTRY (CHICKEN & TURKEY) - 10 RECIPES =====
     chicken_batch_id = f"recipe_{uuid.uuid4().hex[:12]}"
+    chicken_batch_group = "Batch B"
     
     recipes.extend([
         {
             "recipe_id": chicken_batch_id,
+            "batch_group": chicken_batch_group,
             "user_id": None,
             "name": "🔥 BATCH: Honey Garlic Chicken Thighs",
             "description": "Sweet sticky chicken base - freeze portions! 34g protein.",
