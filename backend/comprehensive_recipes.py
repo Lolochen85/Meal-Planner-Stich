@@ -9,10 +9,12 @@ def get_comprehensive_recipes():
     
     # ===== RED MEAT (BEEF & LAMB) - 10 RECIPES =====
     beef_batch_id = f"recipe_{uuid.uuid4().hex[:12]}"
+    beef_batch_group = "Batch A"
     
     recipes.extend([
         {
             "recipe_id": beef_batch_id,
+            "batch_group": beef_batch_group,
             "user_id": None,
             "name": "🔥 BATCH: Slow-Cooked Beef Ragu",
             "description": "Rich beef ragu base - freeze portions for quick pasta dinners. 32g protein.",
