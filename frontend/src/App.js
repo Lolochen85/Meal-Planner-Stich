@@ -872,12 +872,12 @@ function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan,
         {days.map(day => {
           const recipe = getRecipe(mealPlan.meals[day]);
           return (
-            <div key={day} className="day-planner-card" onClick={() => openRecipeSelector(day)}>
-              <div className="day-header">
+            <div key={day} className="day-planner-card">
+              <div className="day-header" onClick={() => openRecipeSelector(day)}>
                 <h3 className="day-name">{day.charAt(0).toUpperCase() + day.slice(1)}</h3>
               </div>
               {recipe ? (
-                <div className="planned-meal">
+                <div className="planned-meal" onClick={() => onOpenRecipe && onOpenRecipe(recipe)}>
                   <img src={recipe.image_url} alt={recipe.name} className="planned-meal-image" />
                   <div className="planned-meal-info">
                     <h4>{recipe.name}</h4>
@@ -894,7 +894,7 @@ function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan,
                   </div>
                 </div>
               ) : (
-                <div className="empty-meal">
+                <div className="empty-meal" onClick={() => openRecipeSelector(day)}>
                   <span>+ Add Dinner</span>
                 </div>
               )}
