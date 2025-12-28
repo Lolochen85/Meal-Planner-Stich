@@ -616,6 +616,108 @@ async def initialize_recipes():
     
     if mob_recipes:
         await recipes_collection.insert_many(mob_recipes)
+
+# Spoonacular integration: fetch and cache additional recipes
+async def fetch_spoonacular_recipes():
+    import httpx
+
+    if not SPOONACULAR_API_KEY:
+        print("Spoonacular API key not configured; skipping import")
+        return
+
+    # Map our categories to simple keyword queries
+    category_queries = {
+        "Red Meat": ["beef dinner", "lamb dinner"],
+        "Poultry": ["chicken dinner", "turkey dinner"],
+        "Fish & Seafood": ["fish dinner", "seafood dinner"],
+        "Vegetarian": ["vegetarian dinner", "meatless dinner"],
+        "Pork": ["pork dinner", "bacon dinner"],
+    }
+
+    async with httpx.AsyncClient(timeout=15) as client:
+        for category, queries in category_queries.items():
+            collected_ids = set()
+            for query in queries:
+                try:
+                    params = {
+                        "apiKey": SPOONACULAR_API_KEY,
+                        "query": query,
+                        "number": 25,
+                        "maxReadyTime": 90,
+                        "addRecipeInformation": True,
+                    }
+                    resp = await client.get(
+                        "https://api.spoonacular.com/recipes/complexSearch",
+                        params=params,
+                    )
+                    resp.raise_for_status()
+                    data = resp.json() or {}
+                    results = data.get("results", [])
+
+                    for r in results:
+                        sid = r.get("id")
+                        if not sid or sid in collected_ids:
+                            continue
+                        collected_ids.add(sid)
+
+                        doc = {
+                            "recipe_id": f"spoon_{sid}",
+                            "user_id": None,
+                            "name": r.get("title", "Untitled"),
+                            "description": r.get("summary", ""),
+                            "prep_time": f"{r.get('readyInMinutes', 0)} mins",
+                            "cook_time": "",
+                            "servings": r.get("servings", 2),
+                            "servings_notes": "Imported from Spoonacular",
+                            "protein_per_serving": "",  # not always available
+                            "ingredients": [],
+                            "instructions": [],
+                            "cuisine": None,
+                            "category": category,
+                            "is_user_created": False,
+                            "is_batch_cooking": False,
+                            "batch_base_id": None,
+                            "batch_yield": None,
+                            "is_freezable": False,
+                            "tags": ["spoonacular"],
+                            "image_url": r.get("image", "https://images.unsplash.com/photo-1546069901-ba9599a7e63c"),
+                            "meal_type": "dinner",
+                            "created_at": datetime.now(timezone.utc),
+                            "spoonacular_id": sid,
+                        }
+
+                        # Upsert by spoonacular_id to avoid duplicates
+                        await recipes_collection.update_one(
+                            {"spoonacular_id": sid},
+                            {"$set": doc},
+                            upsert=True,
+                        )
+
+                    print(f"Imported {len(collected_ids)} recipes for category {category}")
+                except Exception as e:
+                    print(f"Error importing recipes for category {category} / query '{query}': {e}")
+
+
+@app.on_event("startup")
+async def initialize_recipes():
+    """Add MOB-style and Spoonacular recipes on startup"""
+    existing_count = await recipes_collection.count_documents({"user_id": None})
+
+    if existing_count == 0:
+        from comprehensive_recipes import get_comprehensive_recipes
+        mob_recipes = get_comprehensive_recipes()
+        if mob_recipes:
+            await recipes_collection.insert_many(mob_recipes)
+            print(f"✅ Initialized {len(mob_recipes)} base recipes")
+    else:
+        print(f"Recipes already initialized: {existing_count} existing")
+
+    # Always try to top up from Spoonacular to reach richer selection
+    try:
+        await fetch_spoonacular_recipes()
+    except Exception as e:
+        print(f"Error during Spoonacular import: {e}")
+
         print(f"✅ Initialized {len(mob_recipes)} recipes")
 
 @app.get("/api/health")
