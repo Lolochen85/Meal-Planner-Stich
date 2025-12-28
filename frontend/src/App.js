@@ -1216,6 +1216,23 @@ function ShoppingListTab({ shoppingList, loading, generateShoppingList, mealPlan
     }));
   };
 
+  // Try to find a recipe linked to this shopping item via ingredient name
+  const findRelatedRecipe = (itemName) => {
+    if (!recipes || !mealPlan) return null;
+    const lowerName = itemName.toLowerCase();
+
+    // Limit search to recipes used in the current week's meal plan
+    const usedRecipeIds = new Set(Object.values(mealPlan.meals || {}));
+    const usedRecipes = recipes.filter(r => usedRecipeIds.has(r.recipe_id));
+
+    for (const r of usedRecipes) {
+      if (!r.ingredients) continue;
+      const match = r.ingredients.find(ing => (ing.name || '').toLowerCase().includes(lowerName));
+      if (match) return r;
+    }
+    return null;
+  };
+
   return (
     <div className="shopping-content">
       <div className="shopping-header">
