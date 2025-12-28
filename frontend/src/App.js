@@ -568,6 +568,12 @@ function Dashboard({ user }) {
                           <span>⏱️ {recipe.prep_time}</span>
                           <span>🍳 {recipe.cook_time}</span>
                           <span>💪 {recipe.protein_per_serving}</span>
+                          {recipe.is_batch_cooking && (
+                            <span className="batch-tag-base">Batch Base</span>
+                          )}
+                          {recipe.batch_base_id && !recipe.is_batch_cooking && (
+                            <span className="batch-tag-meal">Batch Meal</span>
+                          )}
                         </div>
                         <p className="recipe-card-description">{recipe.description}</p>
                         <button 
