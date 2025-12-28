@@ -885,10 +885,10 @@ function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan,
                       <span className="meal-prep">⏱️ {recipe.prep_time}</span>
                       <span className="meal-protein">💪 {recipe.protein_per_serving}</span>
                       {recipe.is_batch_cooking && (
-                        <span className="batch-tag-base">Batch Base</span>
+                        <span className="batch-tag-base">{recipe.batch_group || 'Batch Base'}</span>
                       )}
                       {recipe.batch_base_id && !recipe.is_batch_cooking && (
-                        <span className="batch-tag-meal">Batch Meal</span>
+                        <span className="batch-tag-meal">{recipe.batch_group ? `${recipe.batch_group} Meal` : 'Batch Meal'}</span>
                       )}
                     </div>
                   </div>
