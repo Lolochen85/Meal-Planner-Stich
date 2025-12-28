@@ -311,6 +311,10 @@ async def delete_pantry_item(item_id: str, request: Request):
         raise HTTPException(status_code=404, detail="Item not found")
     return {"message": "Item deleted successfully"}
 
+# Favorites collection
+favorites_collection = db["favorites"]
+
+
 # Recipe Endpoints
 @app.get("/api/recipes")
 async def get_recipes(request: Request, category: Optional[str] = None):
