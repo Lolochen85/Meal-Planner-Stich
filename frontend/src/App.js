@@ -1006,7 +1006,7 @@ function FridgeTab({ fridgeItems, addFridgeItem, deleteFridgeItem, updateFridgeI
         <div className="modal-overlay" onClick={() => setShowAddForm(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h3 className="heading-3">Add Fridge Item</h3>
+              <h3 className="heading-3">{editingItemId ? 'Edit Fridge Item' : 'Add Fridge Item'}</h3>
               <button className="close-btn" onClick={() => setShowAddForm(false)}>×</button>
             </div>
             <form onSubmit={handleSubmit} className="fridge-form">
