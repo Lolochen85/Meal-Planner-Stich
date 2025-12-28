@@ -590,6 +590,14 @@ function Dashboard({ user }) {
       </nav>
 
       {/* Content */}
+        {activeTab === 'favorites' && (
+          <FavoritesTab
+            favorites={favorites}
+            onQuickAdd={handleQuickAdd}
+            favoritesCount={favorites.length}
+          />
+        )}
+
       <main className="dashboard-content">
         {activeTab === 'recipes' && (
           <div className="recipes-netflix">
