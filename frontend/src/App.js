@@ -1188,51 +1188,6 @@ function PantryTab({ pantryItems, addPantryItem, deletePantryItem, updatePantryI
       <div className="fridge-grid">
         {sortedItems.map(item => (
           <div key={item.item_id} className={`fridge-item ${isExpired(item.best_before_date) ? 'expired' : ''} ${isExpiringSoon(item.best_before_date) ? 'expiring-soon' : ''}`}>
-// Favorites Tab
-function FavoritesTab({ favorites, onQuickAdd, favoritesCount }) {
-  if (!favorites || favorites.length === 0) {
-    return (
-      <div className="favorites-empty">
-        <p className="body-large">No favourites yet.</p>
-        <p className="body-medium">Tap the ☆ star on any recipe you love to add it here.</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="favorites-content">
-      <div className="favorites-header">
-        <h2 className="heading-3">⭐ Favourites</h2>
-        <span className="body-medium">{favoritesCount} saved recipes</span>
-      </div>
-      <div className="favorites-grid">
-        {favorites.map((recipe) => (
-          <div key={recipe.recipe_id} className="recipe-card-netflix">
-            <div className="recipe-image-container">
-              <img src={recipe.image_url} alt={recipe.name} className="recipe-image" />
-            </div>
-            <div className="recipe-card-content">
-              <h4 className="recipe-card-title">{recipe.name}</h4>
-              <div className="recipe-card-meta">
-                <span>⏱️ {recipe.prep_time}</span>
-                <span>🍳 {recipe.cook_time}</span>
-                <span>💪 {recipe.protein_per_serving}</span>
-              </div>
-              <button
-                onClick={() => onQuickAdd(recipe)}
-                className="btn-quick-add"
-              >
-                + Add to Week
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-
             <div className="fridge-item-header">
               <h4 className="heading-4">{item.name}</h4>
               <div style={{ display: 'flex', gap: '8px' }}>
