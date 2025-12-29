@@ -222,6 +222,7 @@ print('Test data cleaned up');
         
         # Test 3: Recipe data structure verification
         print("\nTesting recipe data structure...")
+        response = self.make_request("GET", "/recipes")
         if response and response.status_code == 200:
             recipes = response.json()
             if isinstance(recipes, list) and len(recipes) > 0:
