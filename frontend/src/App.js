@@ -173,7 +173,6 @@ function Dashboard({ user }) {
   const [pantryItems, setPantryItems] = useState([]);
   const [shoppingList, setShoppingList] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [favorites, setFavorites] = useState([]);
   const navigate = useNavigate();
 
   // Helper: clear shopping list state
@@ -197,7 +196,6 @@ function Dashboard({ user }) {
     else if (activeTab === 'fridge') fetchFridgeItems();
     else if (activeTab === 'pantry') fetchPantryItems();
     else if (activeTab === 'shopping') generateShoppingList();
-    else if (activeTab === 'favorites') fetchFavorites();
   }, [activeTab]);
 
   const fetchRecipes = async () => {
