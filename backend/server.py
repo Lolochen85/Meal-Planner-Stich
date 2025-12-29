@@ -1048,6 +1048,14 @@ async def generate_shopping_list(request: Request, body: Dict[str, str]):
         clean_name, _ = clean_ingredient_name(item["name"])
         match_key = normalize_for_matching(clean_name)
         pantry_items_map[match_key] = item
+
+    # Get freezer items
+    freezer_items = await freezer_items_collection.find({"user_id": user.user_id}, {"_id": 0}).to_list(length=None)
+    freezer_items_map = {}
+    for item in freezer_items:
+        clean_name, _ = clean_ingredient_name(item["name"])
+        match_key = normalize_for_matching(clean_name)
+        freezer_items_map[match_key] = item
     
     # Enrich needed ingredients with availability info
     shopping_list = []
@@ -1057,6 +1065,7 @@ async def generate_shopping_list(request: Request, body: Dict[str, str]):
 
         fridge_item = fridge_items_map.get(match_key)
         pantry_item = pantry_items_map.get(match_key)
+        freezer_item = freezer_items_map.get(match_key)
 
         if fridge_item:
             availability_sources.append("fridge")
@@ -1064,6 +1073,9 @@ async def generate_shopping_list(request: Request, body: Dict[str, str]):
         if pantry_item:
             availability_sources.append("pantry")
             available_quantity_parts.append(f"Pantry: {pantry_item['quantity']}")
+        if freezer_item:
+            availability_sources.append("freezer")
+            available_quantity_parts.append(f"Freezer: {freezer_item['quantity']}")
 
         if availability_sources:
             ingredient["available_in"] = availability_sources
