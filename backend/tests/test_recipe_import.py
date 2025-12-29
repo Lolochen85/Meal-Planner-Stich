@@ -294,7 +294,7 @@ print('Test data cleaned up');
                 
                 # Verify JSON recipe has BBC Good Food image URL
                 image_url = sample_json_recipe.get("image_url", "")
-                if "bbcgoodfood" in image_url.lower() or "bbc.co.uk" in image_url.lower():
+                if "images.immediate.co.uk" in image_url.lower() or "bbcgoodfood" in image_url.lower() or "bbc.co.uk" in image_url.lower():
                     print("✅ JSON recipe has BBC Good Food image URL")
                     results["bbc_image_url"] = {"status": "pass", "details": "JSON recipes have BBC Good Food image URLs"}
                 else:
