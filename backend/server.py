@@ -920,21 +920,28 @@ async def generate_shopping_list(request: Request, body: Dict[str, str]):
             return amount_str
     
     # Aggregate ingredients with proper quantity combining
-    aggregated = {}  # key: normalized_name, value: {name, quantities: {unit: amount}, category}
+    aggregated = {}  # key: match_key, value: {display_name, quantities: {unit: amount}, category}
     
     for recipe in recipes:
         for ingredient in recipe.get("ingredients", []):
             orig_name = ingredient.get("name", "").strip()
-            norm_name = normalize_ingredient_name(orig_name)
             qty_str = ingredient.get("quantity", "")
-            category = ingredient.get("category", "Other")
+            
+            # Clean the ingredient name (remove prep instructions)
+            clean_name, display_name = clean_ingredient_name(orig_name)
+            
+            # Normalize for matching (handle plurals, synonyms)
+            match_key = normalize_for_matching(clean_name)
+            
+            # Get better category
+            category = categorize_for_shopping(clean_name)
             
             amount, unit = parse_quantity(qty_str)
             norm_unit, multiplier = normalize_unit(unit)
             
-            if norm_name not in aggregated:
-                aggregated[norm_name] = {
-                    "display_name": orig_name,  # Keep first occurrence's display name
+            if match_key not in aggregated:
+                aggregated[match_key] = {
+                    "display_name": display_name,
                     "quantities": {},
                     "category": category,
                     "unparseable": []
@@ -943,17 +950,18 @@ async def generate_shopping_list(request: Request, body: Dict[str, str]):
             if amount is not None:
                 # Convert to base unit and add
                 base_amount = amount * multiplier
-                if norm_unit in aggregated[norm_name]["quantities"]:
-                    aggregated[norm_name]["quantities"][norm_unit] += base_amount
+                if norm_unit in aggregated[match_key]["quantities"]:
+                    aggregated[match_key]["quantities"][norm_unit] += base_amount
                 else:
-                    aggregated[norm_name]["quantities"][norm_unit] = base_amount
+                    aggregated[match_key]["quantities"][norm_unit] = base_amount
             else:
                 # Couldn't parse, keep original for display
-                aggregated[norm_name]["unparseable"].append(qty_str)
+                if qty_str and qty_str not in aggregated[match_key]["unparseable"]:
+                    aggregated[match_key]["unparseable"].append(qty_str)
     
     # Build final shopping list
     needed_ingredients = {}
-    for norm_name, data in aggregated.items():
+    for match_key, data in aggregated.items():
         # Format the combined quantity
         qty_parts = []
         for unit, amount in data["quantities"].items():
@@ -964,9 +972,9 @@ async def generate_shopping_list(request: Request, body: Dict[str, str]):
             if unparsed and unparsed not in qty_parts:
                 qty_parts.append(unparsed)
         
-        combined_qty = " + ".join(qty_parts) if qty_parts else "to taste"
+        combined_qty = " + ".join(qty_parts) if qty_parts else "some"
         
-        needed_ingredients[norm_name] = {
+        needed_ingredients[match_key] = {
             "name": data["display_name"],
             "quantity": combined_qty,
             "category": data["category"]
@@ -974,20 +982,28 @@ async def generate_shopping_list(request: Request, body: Dict[str, str]):
     
     # Get fridge items
     fridge_items = await fridge_items_collection.find({"user_id": user.user_id}, {"_id": 0}).to_list(length=None)
-    fridge_items_map = {normalize_ingredient_name(item["name"]): item for item in fridge_items}
+    fridge_items_map = {}
+    for item in fridge_items:
+        clean_name, _ = clean_ingredient_name(item["name"])
+        match_key = normalize_for_matching(clean_name)
+        fridge_items_map[match_key] = item
 
     # Get pantry items
     pantry_items = await pantry_items_collection.find({"user_id": user.user_id}, {"_id": 0}).to_list(length=None)
-    pantry_items_map = {normalize_ingredient_name(item["name"]): item for item in pantry_items}
+    pantry_items_map = {}
+    for item in pantry_items:
+        clean_name, _ = clean_ingredient_name(item["name"])
+        match_key = normalize_for_matching(clean_name)
+        pantry_items_map[match_key] = item
     
     # Enrich needed ingredients with availability info
     shopping_list = []
-    for norm_name, ingredient in needed_ingredients.items():
+    for match_key, ingredient in needed_ingredients.items():
         availability_sources = []
         available_quantity_parts = []
 
-        fridge_item = fridge_items_map.get(norm_name)
-        pantry_item = pantry_items_map.get(norm_name)
+        fridge_item = fridge_items_map.get(match_key)
+        pantry_item = pantry_items_map.get(match_key)
 
         if fridge_item:
             availability_sources.append("fridge")
