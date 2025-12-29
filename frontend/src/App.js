@@ -171,6 +171,7 @@ function Dashboard({ user }) {
   const [mealPlan, setMealPlan] = useState(null);
   const [fridgeItems, setFridgeItems] = useState([]);
   const [pantryItems, setPantryItems] = useState([]);
+  const [freezerItems, setFreezerItems] = useState([]);
   const [shoppingList, setShoppingList] = useState([]);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
@@ -195,6 +196,7 @@ function Dashboard({ user }) {
     else if (activeTab === 'planner') fetchMealPlan();
     else if (activeTab === 'fridge') fetchFridgeItems();
     else if (activeTab === 'pantry') fetchPantryItems();
+    else if (activeTab === 'freezer') fetchFreezerItems();
     else if (activeTab === 'shopping') generateShoppingList();
   }, [activeTab]);
 
