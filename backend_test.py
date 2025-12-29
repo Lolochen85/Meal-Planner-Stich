@@ -879,8 +879,19 @@ print('Test data cleaned up');
                     # Handle nested results (like fridge_items)
                     print(f"\n📋 {test_name.replace('_', ' ').title()}:")
                     for sub_test, sub_result in result.items():
-                        status_icon = "✅" if sub_result["status"] == "pass" else "❌" if sub_result["status"] == "fail" else "⏭️"
-                        print(f"  {status_icon} {sub_test}: {sub_result['details']}")
+                        if isinstance(sub_result, dict) and "status" in sub_result:
+                            status_icon = "✅" if sub_result["status"] == "pass" else "❌" if sub_result["status"] == "fail" else "⏭️"
+                            print(f"  {status_icon} {sub_test}: {sub_result['details']}")
+                        elif isinstance(sub_result, list):
+                            # Handle list of test results (like aggregation_tests)
+                            print(f"  📋 {sub_test}:")
+                            for test_item in sub_result:
+                                if isinstance(test_item, dict) and "status" in test_item:
+                                    status_icon = "✅" if test_item["status"] == "pass" else "❌" if test_item["status"] == "fail" else "⏭️"
+                                    test_name_display = test_item.get("test", "unknown").replace("_", " ").title()
+                                    print(f"    {status_icon} {test_name_display}: {test_item['details']}")
+                        else:
+                            print(f"  ℹ️ {sub_test}: {sub_result}")
             
             return passed_tests == total_tests
             
