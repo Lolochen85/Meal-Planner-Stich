@@ -762,62 +762,147 @@ function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan,
 
   const exportToPDF = async () => {
     try {
-      alert('Preparing PDF… the download will start in a moment.');
+      alert('Preparing your fridge-friendly PDF… the download will start in a moment.');
 
-      const planner = document.querySelector('.week-planner');
-      if (!planner) {
-        alert('Could not find the weekly planner on the page.');
-        return;
+      // Create a landscape A4 PDF
+      const pdf = new jsPDF('landscape', 'mm', 'a4');
+      const pageWidth = pdf.internal.pageSize.getWidth(); // 297mm
+      const pageHeight = pdf.internal.pageSize.getHeight(); // 210mm
+      
+      // Margins for print area
+      const margin = 10;
+      const printWidth = pageWidth - (margin * 2);
+      const printHeight = pageHeight - (margin * 2);
+      
+      // Title section
+      const titleHeight = 18;
+      pdf.setFillColor(229, 9, 20); // Brand red
+      pdf.rect(margin, margin, printWidth, titleHeight, 'F');
+      pdf.setTextColor(255, 255, 255);
+      pdf.setFontSize(16);
+      pdf.setFont('helvetica', 'bold');
+      pdf.text('Weekly Meal Plan', pageWidth / 2, margin + 12, { align: 'center' });
+      pdf.setFontSize(10);
+      pdf.setFont('helvetica', 'normal');
+      const weekDate = new Date(currentWeekStart).toLocaleDateString('en-GB', { 
+        day: 'numeric', month: 'long', year: 'numeric' 
+      });
+      pdf.text(`Week of ${weekDate}`, pageWidth / 2, margin + 16, { align: 'center' });
+      
+      // Grid layout for 7 days
+      const gridTop = margin + titleHeight + 5;
+      const gridHeight = printHeight - titleHeight - 5;
+      const cardWidth = (printWidth - 6) / 7; // 7 cards with small gaps
+      const cardHeight = gridHeight;
+      const gap = 1;
+      
+      // Day abbreviations for compact display
+      const dayAbbrev = {
+        'monday': 'MON', 'tuesday': 'TUE', 'wednesday': 'WED', 
+        'thursday': 'THU', 'friday': 'FRI', 'saturday': 'SAT', 'sunday': 'SUN'
+      };
+      
+      // Process each day
+      for (let i = 0; i < days.length; i++) {
+        const day = days[i];
+        const recipe = getRecipe(mealPlan.meals[day]);
+        const x = margin + (i * (cardWidth + gap));
+        const y = gridTop;
+        
+        // Card background
+        pdf.setFillColor(245, 245, 245);
+        pdf.roundedRect(x, y, cardWidth, cardHeight, 2, 2, 'F');
+        
+        // Day header
+        const headerHeight = 10;
+        pdf.setFillColor(51, 51, 51);
+        pdf.roundedRect(x, y, cardWidth, headerHeight, 2, 2, 'F');
+        // Square off bottom corners of header
+        pdf.setFillColor(51, 51, 51);
+        pdf.rect(x, y + headerHeight - 2, cardWidth, 2, 'F');
+        
+        pdf.setTextColor(255, 255, 255);
+        pdf.setFontSize(11);
+        pdf.setFont('helvetica', 'bold');
+        pdf.text(dayAbbrev[day], x + cardWidth / 2, y + 7, { align: 'center' });
+        
+        if (recipe) {
+          // Try to load recipe image
+          const imageY = y + headerHeight + 2;
+          const imageHeight = cardHeight * 0.5;
+          
+          try {
+            // Create an image element to load the recipe image
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            
+            await new Promise((resolve, reject) => {
+              img.onload = resolve;
+              img.onerror = reject;
+              img.src = recipe.image_url;
+              setTimeout(reject, 3000); // 3 second timeout
+            });
+            
+            // Add image to PDF
+            const imgAspect = img.width / img.height;
+            let imgWidth = cardWidth - 4;
+            let imgHeight = imgWidth / imgAspect;
+            
+            if (imgHeight > imageHeight) {
+              imgHeight = imageHeight;
+              imgWidth = imgHeight * imgAspect;
+            }
+            
+            const imgX = x + (cardWidth - imgWidth) / 2;
+            pdf.addImage(img, 'JPEG', imgX, imageY, imgWidth, imgHeight);
+          } catch (imgErr) {
+            // Fallback: colored placeholder
+            pdf.setFillColor(200, 200, 200);
+            pdf.rect(x + 2, imageY, cardWidth - 4, imageHeight, 'F');
+            pdf.setTextColor(100, 100, 100);
+            pdf.setFontSize(8);
+            pdf.text('🍽️', x + cardWidth / 2, imageY + imageHeight / 2, { align: 'center' });
+          }
+          
+          // Recipe name
+          const textY = y + headerHeight + cardHeight * 0.55;
+          pdf.setTextColor(33, 33, 33);
+          pdf.setFontSize(8);
+          pdf.setFont('helvetica', 'bold');
+          
+          // Wrap long recipe names
+          const maxWidth = cardWidth - 4;
+          const lines = pdf.splitTextToSize(recipe.name, maxWidth);
+          const displayLines = lines.slice(0, 3); // Max 3 lines
+          displayLines.forEach((line, lineIdx) => {
+            pdf.text(line, x + cardWidth / 2, textY + (lineIdx * 4), { align: 'center' });
+          });
+          
+          // Prep time
+          const prepY = textY + (displayLines.length * 4) + 3;
+          pdf.setFont('helvetica', 'normal');
+          pdf.setFontSize(7);
+          pdf.setTextColor(100, 100, 100);
+          pdf.text(`⏱ ${recipe.prep_time}`, x + cardWidth / 2, prepY, { align: 'center' });
+          
+        } else {
+          // Empty day
+          pdf.setTextColor(150, 150, 150);
+          pdf.setFontSize(9);
+          pdf.setFont('helvetica', 'italic');
+          pdf.text('No meal', x + cardWidth / 2, y + cardHeight / 2 + 5, { align: 'center' });
+          pdf.text('planned', x + cardWidth / 2, y + cardHeight / 2 + 12, { align: 'center' });
+        }
       }
-
-      // Temporarily hide protein info so PDF only shows picture, title and prep time
-      const proteinEls = planner.querySelectorAll('.meal-protein');
-      const previousDisplay = [];
-      proteinEls.forEach((el, idx) => {
-        previousDisplay[idx] = el.style.display;
-        el.style.display = 'none';
-      });
-
-      const scale = 2;
-      const canvas = await html2canvas(planner, {
-        scale,
-        useCORS: true,
-        backgroundColor: '#ffffff'
-      });
-
-      // Restore protein visibility for on-screen view
-      proteinEls.forEach((el, idx) => {
-        el.style.display = previousDisplay[idx];
-      });
-
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
-
-      // Scale image so that the entire week fits on a single page
-      const imgAspect = canvas.width / canvas.height;
-      const pageAspect = pageWidth / pageHeight;
-
-      let renderWidth;
-      let renderHeight;
-      if (imgAspect > pageAspect) {
-        // Image is relatively wider than the page
-        renderWidth = pageWidth;
-        renderHeight = renderWidth / imgAspect;
-      } else {
-        // Image is relatively taller than the page
-        renderHeight = pageHeight;
-        renderWidth = renderHeight * imgAspect;
-      }
-
-      const offsetX = (pageWidth - renderWidth) / 2;
-      const offsetY = (pageHeight - renderHeight) / 2;
-
-      pdf.addImage(imgData, 'PNG', offsetX, offsetY, renderWidth, renderHeight);
-      pdf.save(`weekly-meal-plan-${currentWeekStart}.pdf`);
-
-      alert('PDF exported. Please check your Downloads folder.');
+      
+      // Footer
+      pdf.setTextColor(150, 150, 150);
+      pdf.setFontSize(6);
+      pdf.text('Generated with Weekly Meal Planner', pageWidth / 2, pageHeight - 3, { align: 'center' });
+      
+      pdf.save(`meal-plan-${currentWeekStart}.pdf`);
+      alert('PDF exported! Check your Downloads folder. 🎉');
+      
     } catch (err) {
       console.error('Error exporting PDF', err);
       alert('Failed to export PDF. Please try again.');
