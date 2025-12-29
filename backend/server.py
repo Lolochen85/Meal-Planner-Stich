@@ -1021,8 +1021,24 @@ async def generate_shopping_list(request: Request, body: Dict[str, str]):
 
         shopping_list.append(ingredient)
     
-    # Sort by category
-    shopping_list.sort(key=lambda x: x.get("category", "Other"))
+    # Sort by category in logical shopping order
+    category_order = [
+        'Fresh Vegetables', 'Fresh Fruit', 'Fresh Herbs',
+        'Meat & Poultry', 'Fish & Seafood',
+        'Dairy & Eggs', 'Bakery',
+        'Pasta, Rice & Grains', 'Canned & Jarred',
+        'Oils & Condiments', 'Spices & Seasonings',
+        'Baking', 'Nuts & Seeds', 'Stock & Broth', 'Other'
+    ]
+    
+    def sort_key(item):
+        cat = item.get("category", "Other")
+        try:
+            return category_order.index(cat)
+        except ValueError:
+            return len(category_order)
+    
+    shopping_list.sort(key=sort_key)
     
     return {"items": shopping_list}
 
