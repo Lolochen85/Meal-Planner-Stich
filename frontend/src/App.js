@@ -563,19 +563,7 @@ function Dashboard({ user }) {
                         {recipe.is_freezable && <div className="freezable-badge">❄️ Freezable</div>}
                       </div>
                       <div className="recipe-card-content">
-                        <div className="recipe-card-header-row">
-                          <h4 className="recipe-card-title">{recipe.name}</h4>
-                          <button
-                            type="button"
-                            className={`favorite-btn ${favorites.some(f => f.recipe_id === recipe.recipe_id) ? 'is-favorite' : ''}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleFavorite(recipe);
-                            }}
-                          >
-                            {favorites.some(f => f.recipe_id === recipe.recipe_id) ? '★' : '☆'}
-                          </button>
-                        </div>
+                        <h4 className="recipe-card-title">{recipe.name}</h4>
                         <div className="recipe-card-meta">
                           <span>⏱️ {recipe.prep_time}</span>
                           <span>🍳 {recipe.cook_time}</span>
