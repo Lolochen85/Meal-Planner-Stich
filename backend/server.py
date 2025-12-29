@@ -321,6 +321,43 @@ async def delete_pantry_item(item_id: str, request: Request):
         raise HTTPException(status_code=404, detail="Item not found")
     return {"message": "Item deleted successfully"}
 
+# Freezer Endpoints
+@app.get("/api/freezer-items")
+async def get_freezer_items(request: Request):
+    """Get all freezer items for authenticated user"""
+    user = await authenticate_request(request)
+    items = await freezer_items_collection.find({"user_id": user.user_id}, {"_id": 0}).to_list(length=None)
+    return items
+
+@app.post("/api/freezer-items")
+async def create_freezer_item(item: FreezerItem, request: Request):
+    """Add new freezer item"""
+    user = await authenticate_request(request)
+    item.user_id = user.user_id
+    await freezer_items_collection.insert_one(item.dict())
+    return item
+
+@app.put("/api/freezer-items/{item_id}")
+async def update_freezer_item(item_id: str, item: FreezerItem, request: Request):
+    """Update freezer item"""
+    user = await authenticate_request(request)
+    result = await freezer_items_collection.update_one(
+        {"item_id": item_id, "user_id": user.user_id},
+        {"$set": item.dict(exclude={"item_id", "user_id", "created_at"})}
+    )
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Item not found")
+    return {"message": "Item updated successfully"}
+
+@app.delete("/api/freezer-items/{item_id}")
+async def delete_freezer_item(item_id: str, request: Request):
+    """Delete freezer item"""
+    user = await authenticate_request(request)
+    result = await freezer_items_collection.delete_one({"item_id": item_id, "user_id": user.user_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Item not found")
+    return {"message": "Item deleted successfully"}
+
 # Favorites collection
 favorites_collection = db["favorites"]
 
