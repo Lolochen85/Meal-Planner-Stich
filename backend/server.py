@@ -36,7 +36,8 @@ db = client[DB_NAME]
 users_collection = db["users"]
 sessions_collection = db["user_sessions"]
 fridge_items_collection = db["fridge_items"]
-pantry_items_collection = db["pantry_items"]  # NEW: Pantry collection
+pantry_items_collection = db["pantry_items"]
+freezer_items_collection = db["freezer_items"]
 recipes_collection = db["recipes"]
 meal_plans_collection = db["meal_plans"]
 
