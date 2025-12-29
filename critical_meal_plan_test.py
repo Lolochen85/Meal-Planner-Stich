@@ -11,7 +11,7 @@ import sys
 from datetime import datetime, timedelta
 
 # Configuration
-BACKEND_URL = "https://meal-planner-331.preview.emergentagent.com/api"
+BACKEND_URL = "https://mealweekly-2.preview.emergentagent.com/api"
 DB_NAME = "test_database"
 
 class CriticalMealPlanTester:
