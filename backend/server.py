@@ -672,22 +672,31 @@ def categorize_recipe_from_json(recipe_data: dict) -> str:
     
     # === CATEGORY DETECTION (ordered by priority) ===
     
-    # 1. DESSERTS - check first as they might contain eggs/dairy
-    if 'dessert' in subcategory or 'dessert' in dish_type:
-        return "Desserts & Sweet"
-    dessert_keywords = ['cake', 'brownie', 'cookie', 'biscuit', 'pudding', 'tart', 'pie', 
-                        'crumble', 'ice cream', 'sorbet', 'mousse', 'cheesecake', 'trifle',
-                        'meringue', 'pavlova', 'fudge', 'truffle', 'muffin', 'cupcake']
-    if any(kw in name for kw in dessert_keywords):
-        return "Desserts & Sweet"
-    
-    # 2. BREAKFAST
+    # 1. BREAKFAST - check before desserts since "muffins" can be savoury
     if 'breakfast' in subcategory or 'breakfast' in dish_type or 'brunch' in subcategory:
         return "Breakfast & Brunch"
     breakfast_keywords = ['pancake', 'waffle', 'omelette', 'omelet', 'scrambled egg', 
-                          'porridge', 'granola', 'smoothie bowl', 'french toast', 'eggs benedict']
+                          'porridge', 'granola', 'smoothie bowl', 'french toast', 
+                          'eggs benedict', 'shakshuka']
+    # Only match if it's clearly breakfast (check name only, not ingredients)
     if any(kw in name for kw in breakfast_keywords):
         return "Breakfast & Brunch"
+    
+    # 2. DESSERTS - be more specific to avoid savoury items
+    if 'dessert' in subcategory or 'dessert' in dish_type:
+        return "Desserts & Sweet"
+    # Sweet dessert keywords - check name only
+    dessert_keywords = ['cake', 'brownie', 'cookie', 'biscuit', 'pudding', 'tart', 
+                        'crumble', 'ice cream', 'sorbet', 'mousse', 'cheesecake', 'trifle',
+                        'meringue', 'pavlova', 'fudge', 'truffle', 'cupcake', 'tiramisu',
+                        'panna cotta', 'soufflé', 'souffle', 'sundae', 'parfait',
+                        'chocolate', 'caramel', 'toffee', 'sticky toffee']
+    # Check for sweet context - avoid savoury "pies" and "muffins"
+    if any(kw in name for kw in dessert_keywords):
+        return "Desserts & Sweet"
+    # Sweet pies specifically
+    if 'pie' in name and any(sweet in name for sweet in ['apple', 'berry', 'cherry', 'peach', 'pecan', 'pumpkin', 'lemon', 'key lime', 'chocolate', 'cream']):
+        return "Desserts & Sweet"
     
     # 3. FISH & SEAFOOD
     if 'fish' in subcategory or 'seafood' in subcategory:
@@ -706,7 +715,7 @@ def categorize_recipe_from_json(recipe_data: dict) -> str:
     if any(kw in combined_text for kw in poultry_keywords):
         return "Chicken & Poultry"
     
-    # 5. RED MEAT (Beef)
+    # 5. BEEF
     beef_keywords = ['beef', 'steak', 'sirloin', 'ribeye', 'brisket', 'oxtail', 'veal']
     if any(kw in combined_text for kw in beef_keywords):
         return "Beef"
@@ -727,17 +736,17 @@ def categorize_recipe_from_json(recipe_data: dict) -> str:
         return "Pasta & Noodles"
     pasta_keywords = ['spaghetti', 'penne', 'fusilli', 'tagliatelle', 'linguine', 'lasagne', 
                       'lasagna', 'macaroni', 'ravioli', 'gnocchi', 'noodle', 'ramen', 
-                      'udon', 'pad thai', 'chow mein', 'lo mein', 'carbonara', 'bolognese']
+                      'udon', 'pad thai', 'chow mein', 'lo mein', 'carbonara', 'bolognese',
+                      'pappardelle', 'rigatoni', 'orzo', 'fettuccine']
     if any(kw in name for kw in pasta_keywords):
         return "Pasta & Noodles"
     
     # 9. SALADS
-    salad_keywords = ['salad']
-    if any(kw in name for kw in salad_keywords) and 'fruit salad' not in name:
+    if 'salad' in name and 'fruit salad' not in name:
         return "Salads"
     
     # 10. SOUPS & STEWS
-    soup_keywords = ['soup', 'stew', 'chowder', 'broth', 'bisque', 'goulash', 'casserole']
+    soup_keywords = ['soup', 'stew', 'chowder', 'broth', 'bisque', 'goulash', 'casserole', 'hotpot']
     if any(kw in name for kw in soup_keywords):
         return "Soups & Stews"
     
@@ -749,7 +758,7 @@ def categorize_recipe_from_json(recipe_data: dict) -> str:
     meat_indicators = ['chicken', 'beef', 'pork', 'lamb', 'turkey', 'duck', 'fish', 'salmon',
                        'prawn', 'shrimp', 'bacon', 'ham', 'sausage', 'meat', 'mince', 'steak',
                        'chorizo', 'pancetta', 'anchov', 'tuna', 'cod', 'haddock', 'crab',
-                       'lobster', 'mussel', 'squid', 'pepperoni', 'salami']
+                       'lobster', 'mussel', 'squid', 'pepperoni', 'salami', 'gammon']
     
     if not any(kw in combined_text for kw in meat_indicators):
         # Further categorize vegetarian dishes
