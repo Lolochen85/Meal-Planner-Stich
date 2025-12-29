@@ -1264,21 +1264,9 @@ async def import_recipes_from_json():
 
 @app.on_event("startup")
 async def initialize_recipes():
-    """Add MOB-style recipes and import from recipes.json on startup"""
+    """Import recipes from recipes.json on startup"""
     
-    # First, check if MOB-style recipes exist
-    mob_count = await recipes_collection.count_documents({"user_id": None, "recipe_id": {"$not": {"$regex": "^json_"}}})
-    
-    if mob_count == 0:
-        from comprehensive_recipes import get_comprehensive_recipes
-        mob_recipes = get_comprehensive_recipes()
-        if mob_recipes:
-            await recipes_collection.insert_many(mob_recipes)
-            print(f"✅ Initialized {len(mob_recipes)} MOB-style recipes")
-    else:
-        print(f"📚 MOB-style recipes already present: {mob_count}")
-    
-    # Then, import from recipes.json (with upsert to avoid duplicates)
+    # Import from recipes.json (with upsert to avoid duplicates)
     json_imported = await import_recipes_from_json()
     
     # Final count
