@@ -847,7 +847,8 @@ print('Test data cleaned up');
                 ("Recipe Management", self.test_recipes),
                 ("AI Recipe Suggestions", self.test_ai_suggestions),
                 ("Meal Plan Management", self.test_meal_plans),
-                ("Shopping List Generation", self.test_shopping_list)
+                ("Shopping List Generation", self.test_shopping_list),
+                ("Shopping List Aggregation", self.test_shopping_list_aggregation)
             ]
             
             passed_tests = 0
