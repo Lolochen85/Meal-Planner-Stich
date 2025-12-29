@@ -697,6 +697,76 @@ async def fetch_spoonacular_recipes():
                             continue
                         collected_ids.add(sid)
 
+                        # Map Spoonacular fields into our recipe schema
+                        extended_ings = r.get("extendedIngredients") or []
+                        ingredients = []
+                        for ing in extended_ings:
+                            name = ing.get("name") or "ingredient"
+                            amount = ing.get("amount")
+                            unit = ing.get("unit") or ""
+                            qty_str = None
+                            try:
+                                if amount is not None:
+                                    # Round to 2 decimals max
+                                    amt = float(amount)
+                                    if amt.is_integer():
+                                        qty_str = f"{int(amt)} {unit}".strip()
+                                    else:
+                                        qty_str = f"{amt:.2f} {unit}".strip()
+                            except Exception:
+                                pass
+                            if not qty_str:
+                                qty_str = unit or "to taste"
+
+                            aisle = (ing.get("aisle") or "").lower()
+                            if any(k in aisle for k in ["meat", "sausage", "beef", "chicken", "pork", "fish", "seafood"]):
+                                cat = "meat"
+                            elif any(k in aisle for k in ["produce", "fruit", "vegetable", "herb"]):
+                                cat = "produce"
+                            elif any(k in aisle for k in ["dairy", "cheese", "milk", "yogurt"]):
+                                cat = "dairy"
+                            elif any(k in aisle for k in ["spices", "seasoning", "baking", "oils", "condiments"]):
+                                cat = "pantry"
+                            else:
+                                cat = "other"
+
+                            ingredients.append({
+                                "name": name,
+                                "quantity": qty_str,
+                                "category": cat,
+                            })
+
+                        # Instructions: prefer analyzedInstructions, fall back to plain text
+                        steps = []
+                        analyzed = r.get("analyzedInstructions") or []
+                        if analyzed and isinstance(analyzed, list):
+                            first = analyzed[0]
+                            for s in first.get("steps", []):
+                                text = s.get("step")
+                                if text:
+                                    steps.append(text.strip())
+                        else:
+                            instr_text = r.get("instructions") or ""
+                            if instr_text:
+                                # Split on sentences as a fallback
+                                raw_parts = [p.strip() for p in instr_text.replace("\r", " ").split(".")]
+                                steps = [p for p in raw_parts if p]
+
+                        # Protein per serving (best-effort if nutrition info exists)
+                        protein_per_serving = ""
+                        try:
+                            nutrition = r.get("nutrition") or {}
+                            nutrients = nutrition.get("nutrients") or []
+                            for n in nutrients:
+                                if (n.get("name") or "").lower() == "protein":
+                                    amount = n.get("amount")
+                                    unit = n.get("unit") or "g"
+                                    if amount is not None:
+                                        protein_per_serving = f"{int(amount)}{unit}" if float(amount).is_integer() else f"{amount}{unit}"
+                                    break
+                        except Exception:
+                            protein_per_serving = ""
+
                         doc = {
                             "recipe_id": f"spoon_{sid}",
                             "user_id": None,
@@ -706,10 +776,10 @@ async def fetch_spoonacular_recipes():
                             "cook_time": "",
                             "servings": r.get("servings", 2),
                             "servings_notes": "Imported from Spoonacular",
-                            "protein_per_serving": "",  # not always available
-                            "ingredients": [],
-                            "instructions": [],
-                            "cuisine": None,
+                            "protein_per_serving": protein_per_serving,
+                            "ingredients": ingredients,
+                            "instructions": steps,
+                            "cuisine": (r.get("cuisines") or [None])[0],
                             "category": category,
                             "is_user_created": False,
                             "is_batch_cooking": False,
