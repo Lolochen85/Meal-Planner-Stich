@@ -762,7 +762,7 @@ function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan,
 
   const exportToPDF = async () => {
     try {
-      alert('Preparing your fridge-friendly PDF… the download will start in a moment.');
+      alert('Preparing your complete meal plan PDF… this may take a moment.');
 
       // Create a landscape A4 PDF
       const pdf = new jsPDF('landscape', 'mm', 'a4');
@@ -774,6 +774,7 @@ function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan,
       const printWidth = pageWidth - (margin * 2);
       const printHeight = pageHeight - (margin * 2);
       
+      // ========== PAGE 1: WEEKLY OVERVIEW ==========
       // Title section
       const titleHeight = 18;
       pdf.setFillColor(229, 9, 20); // Brand red
@@ -792,17 +793,21 @@ function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan,
       // Grid layout for 7 days
       const gridTop = margin + titleHeight + 5;
       const gridHeight = printHeight - titleHeight - 5;
-      const cardWidth = (printWidth - 6) / 7; // 7 cards with small gaps
+      const cardWidth = (printWidth - 6) / 7;
       const cardHeight = gridHeight;
       const gap = 1;
       
-      // Day abbreviations for compact display
       const dayAbbrev = {
         'monday': 'MON', 'tuesday': 'TUE', 'wednesday': 'WED', 
         'thursday': 'THU', 'friday': 'FRI', 'saturday': 'SAT', 'sunday': 'SUN'
       };
       
-      // Process each day
+      const dayFull = {
+        'monday': 'Monday', 'tuesday': 'Tuesday', 'wednesday': 'Wednesday', 
+        'thursday': 'Thursday', 'friday': 'Friday', 'saturday': 'Saturday', 'sunday': 'Sunday'
+      };
+      
+      // Process each day for overview
       for (let i = 0; i < days.length; i++) {
         const day = days[i];
         const recipe = getRecipe(mealPlan.meals[day]);
@@ -817,7 +822,6 @@ function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan,
         const headerHeight = 10;
         pdf.setFillColor(51, 51, 51);
         pdf.roundedRect(x, y, cardWidth, headerHeight, 2, 2, 'F');
-        // Square off bottom corners of header
         pdf.setFillColor(51, 51, 51);
         pdf.rect(x, y + headerHeight - 2, cardWidth, 2, 'F');
         
@@ -827,66 +831,52 @@ function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan,
         pdf.text(dayAbbrev[day], x + cardWidth / 2, y + 7, { align: 'center' });
         
         if (recipe) {
-          // Try to load recipe image
           const imageY = y + headerHeight + 2;
           const imageHeight = cardHeight * 0.5;
           
           try {
-            // Create an image element to load the recipe image
             const img = new Image();
             img.crossOrigin = 'anonymous';
-            
             await new Promise((resolve, reject) => {
               img.onload = resolve;
               img.onerror = reject;
               img.src = recipe.image_url;
-              setTimeout(reject, 3000); // 3 second timeout
+              setTimeout(reject, 3000);
             });
             
-            // Add image to PDF
             const imgAspect = img.width / img.height;
             let imgWidth = cardWidth - 4;
             let imgHeight = imgWidth / imgAspect;
-            
             if (imgHeight > imageHeight) {
               imgHeight = imageHeight;
               imgWidth = imgHeight * imgAspect;
             }
-            
             const imgX = x + (cardWidth - imgWidth) / 2;
             pdf.addImage(img, 'JPEG', imgX, imageY, imgWidth, imgHeight);
           } catch (imgErr) {
-            // Fallback: colored placeholder
             pdf.setFillColor(200, 200, 200);
             pdf.rect(x + 2, imageY, cardWidth - 4, imageHeight, 'F');
-            pdf.setTextColor(100, 100, 100);
-            pdf.setFontSize(8);
-            pdf.text('🍽️', x + cardWidth / 2, imageY + imageHeight / 2, { align: 'center' });
           }
           
-          // Recipe name
           const textY = y + headerHeight + cardHeight * 0.55;
           pdf.setTextColor(33, 33, 33);
           pdf.setFontSize(8);
           pdf.setFont('helvetica', 'bold');
           
-          // Wrap long recipe names
           const maxWidth = cardWidth - 4;
           const lines = pdf.splitTextToSize(recipe.name, maxWidth);
-          const displayLines = lines.slice(0, 3); // Max 3 lines
+          const displayLines = lines.slice(0, 3);
           displayLines.forEach((line, lineIdx) => {
             pdf.text(line, x + cardWidth / 2, textY + (lineIdx * 4), { align: 'center' });
           });
           
-          // Prep time
           const prepY = textY + (displayLines.length * 4) + 3;
           pdf.setFont('helvetica', 'normal');
           pdf.setFontSize(7);
           pdf.setTextColor(100, 100, 100);
-          pdf.text(`⏱ ${recipe.prep_time}`, x + cardWidth / 2, prepY, { align: 'center' });
+          pdf.text(`Prep: ${recipe.prep_time} | Cook: ${recipe.cook_time}`, x + cardWidth / 2, prepY, { align: 'center' });
           
         } else {
-          // Empty day
           pdf.setTextColor(150, 150, 150);
           pdf.setFontSize(9);
           pdf.setFont('helvetica', 'italic');
@@ -895,13 +885,136 @@ function MealPlannerTab({ mealPlan, recipes, updateMealPlanRecipe, saveMealPlan,
         }
       }
       
-      // Footer
+      // Footer on page 1
       pdf.setTextColor(150, 150, 150);
-      pdf.setFontSize(6);
-      pdf.text('Generated with Weekly Meal Planner', pageWidth / 2, pageHeight - 3, { align: 'center' });
+      pdf.setFontSize(7);
+      pdf.text('Page 1 - Weekly Overview | Detailed recipes on following pages', pageWidth / 2, pageHeight - 3, { align: 'center' });
+      
+      // ========== PAGES 2+: DETAILED RECIPE PAGES ==========
+      // Create pages with 2 recipes per page (side by side)
+      const recipesWithDays = days
+        .map(day => ({ day, recipe: getRecipe(mealPlan.meals[day]) }))
+        .filter(item => item.recipe);
+      
+      for (let i = 0; i < recipesWithDays.length; i += 2) {
+        pdf.addPage('a4', 'landscape');
+        
+        // Process up to 2 recipes per page
+        for (let j = 0; j < 2 && (i + j) < recipesWithDays.length; j++) {
+          const { day, recipe } = recipesWithDays[i + j];
+          const colWidth = (printWidth - 10) / 2;
+          const colX = margin + (j * (colWidth + 10));
+          let currentY = margin;
+          
+          // Day & Recipe Header
+          pdf.setFillColor(229, 9, 20);
+          pdf.rect(colX, currentY, colWidth, 12, 'F');
+          pdf.setTextColor(255, 255, 255);
+          pdf.setFontSize(12);
+          pdf.setFont('helvetica', 'bold');
+          pdf.text(dayFull[day].toUpperCase(), colX + 5, currentY + 8);
+          currentY += 15;
+          
+          // Recipe name
+          pdf.setTextColor(33, 33, 33);
+          pdf.setFontSize(14);
+          pdf.setFont('helvetica', 'bold');
+          const nameLines = pdf.splitTextToSize(recipe.name, colWidth - 10);
+          nameLines.slice(0, 2).forEach((line, idx) => {
+            pdf.text(line, colX + 5, currentY + (idx * 6));
+          });
+          currentY += (Math.min(nameLines.length, 2) * 6) + 3;
+          
+          // Prep & Cook time
+          pdf.setFontSize(9);
+          pdf.setFont('helvetica', 'normal');
+          pdf.setTextColor(100, 100, 100);
+          pdf.text(`Prep: ${recipe.prep_time} | Cook: ${recipe.cook_time} | Serves: ${recipe.servings}`, colX + 5, currentY);
+          currentY += 8;
+          
+          // Divider
+          pdf.setDrawColor(200, 200, 200);
+          pdf.line(colX + 5, currentY, colX + colWidth - 5, currentY);
+          currentY += 5;
+          
+          // INGREDIENTS section
+          pdf.setTextColor(229, 9, 20);
+          pdf.setFontSize(10);
+          pdf.setFont('helvetica', 'bold');
+          pdf.text('INGREDIENTS', colX + 5, currentY);
+          currentY += 5;
+          
+          pdf.setTextColor(33, 33, 33);
+          pdf.setFontSize(8);
+          pdf.setFont('helvetica', 'normal');
+          
+          const ingredients = recipe.ingredients || [];
+          const maxIngredients = 12;
+          ingredients.slice(0, maxIngredients).forEach((ing, idx) => {
+            const ingText = ing.quantity ? `${ing.quantity} ${ing.name}` : ing.name;
+            const ingLines = pdf.splitTextToSize(`• ${ingText}`, colWidth - 15);
+            ingLines.slice(0, 1).forEach(line => {
+              if (currentY < pageHeight - 30) {
+                pdf.text(line, colX + 7, currentY);
+                currentY += 4;
+              }
+            });
+          });
+          
+          if (ingredients.length > maxIngredients) {
+            pdf.setTextColor(100, 100, 100);
+            pdf.text(`+ ${ingredients.length - maxIngredients} more...`, colX + 7, currentY);
+            currentY += 4;
+          }
+          
+          currentY += 3;
+          
+          // Divider
+          pdf.setDrawColor(200, 200, 200);
+          pdf.line(colX + 5, currentY, colX + colWidth - 5, currentY);
+          currentY += 5;
+          
+          // QUICK STEPS section
+          pdf.setTextColor(229, 9, 20);
+          pdf.setFontSize(10);
+          pdf.setFont('helvetica', 'bold');
+          pdf.text('QUICK STEPS', colX + 5, currentY);
+          currentY += 5;
+          
+          pdf.setTextColor(33, 33, 33);
+          pdf.setFontSize(8);
+          pdf.setFont('helvetica', 'normal');
+          
+          const instructions = recipe.instructions || [];
+          const maxSteps = 6;
+          instructions.slice(0, maxSteps).forEach((step, idx) => {
+            // Truncate long steps
+            let stepText = step.length > 100 ? step.substring(0, 97) + '...' : step;
+            const stepLines = pdf.splitTextToSize(`${idx + 1}. ${stepText}`, colWidth - 15);
+            stepLines.slice(0, 2).forEach(line => {
+              if (currentY < pageHeight - 15) {
+                pdf.text(line, colX + 7, currentY);
+                currentY += 4;
+              }
+            });
+            currentY += 1;
+          });
+          
+          if (instructions.length > maxSteps) {
+            pdf.setTextColor(100, 100, 100);
+            pdf.text(`+ ${instructions.length - maxSteps} more steps...`, colX + 7, currentY);
+          }
+        }
+        
+        // Page footer
+        pdf.setTextColor(150, 150, 150);
+        pdf.setFontSize(7);
+        const pageNum = Math.floor(i / 2) + 2;
+        pdf.text(`Page ${pageNum} - Recipe Details`, pageWidth / 2, pageHeight - 3, { align: 'center' });
+      }
       
       pdf.save(`meal-plan-${currentWeekStart}.pdf`);
-      alert('PDF exported! Check your Downloads folder. 🎉');
+      alert('PDF exported! Check your Downloads folder. 🎉\n\nPage 1: Weekly overview for the fridge\nFollowing pages: Detailed recipes with ingredients & steps');
       
     } catch (err) {
       console.error('Error exporting PDF', err);
