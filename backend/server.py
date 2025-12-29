@@ -745,19 +745,31 @@ def map_json_recipe_to_schema(recipe_data: dict) -> dict:
         """Parse ingredient string like '2 tbsp olive oil' into (quantity, name)"""
         ing_str = ing_str.strip()
         
-        # Common quantity patterns: "2 tbsp", "100g", "1/2 cup", "½ pack", "3-4", "2 x 400g"
-        quantity_pattern = r'^([\d½¼¾⅓⅔⅛/\-\s]+\s*(?:x\s*)?(?:tbsp|tsp|tablespoon|teaspoon|cup|cups|ml|l|litre|liter|g|kg|oz|lb|pound|pack|packs|bunch|bunches|handful|handfuls|pinch|slice|slices|piece|pieces|clove|cloves|sprig|sprigs|can|cans|tin|tins|jar|jars|bottle|bottles|sheet|sheets|rashers?|fillet|fillets|breast|breasts|thigh|thighs|stalk|stalks|head|heads|stick|sticks|large|medium|small|whole)?s?\s*)'
+        # Units that should be matched as complete words
+        units = r'(?:tbsp|tsp|tablespoons?|teaspoons?|cups?|ml|litres?|liters?|g|kg|oz|lbs?|pounds?|packs?|bunch(?:es)?|handfuls?|pinch(?:es)?|slices?|pieces?|cloves?|sprigs?|cans?|tins?|jars?|bottles?|sheets?|rashers?|fillets?|breasts?|thighs?|stalks?|heads?|sticks?|large|medium|small|whole)'
         
-        match = re.match(quantity_pattern, ing_str, re.IGNORECASE)
+        # Pattern 1: Number + unit (e.g., "2 tbsp", "100g", "½ pack")
+        # The unit must be followed by a space or end of the quantity portion
+        pattern_with_unit = rf'^([\d½¼¾⅓⅔⅛/\-\s]+(?:x\s+)?{units})\s+'
+        match = re.match(pattern_with_unit, ing_str, re.IGNORECASE)
         if match:
             quantity = match.group(1).strip()
             name = ing_str[match.end():].strip()
-            # Clean up quantity
             if quantity and name:
                 return quantity, name
         
-        # Try simpler pattern: just leading numbers/fractions
-        simple_pattern = r'^([\d½¼¾⅓⅔⅛/\-]+)\s*'
+        # Pattern 2: Number + size descriptor + noun (e.g., "1 large onion", "2 small carrots")
+        size_pattern = r'^([\d½¼¾⅓⅔⅛/\-]+\s+(?:large|medium|small|whole))\s+'
+        match = re.match(size_pattern, ing_str, re.IGNORECASE)
+        if match:
+            quantity = match.group(1).strip()
+            name = ing_str[match.end():].strip()
+            if quantity and name:
+                return quantity, name
+        
+        # Pattern 3: Just a number/fraction at the start (e.g., "2 eggs", "½ cucumber")
+        # Must be followed by a space and then a letter (not another number)
+        simple_pattern = r'^([\d½¼¾⅓⅔⅛/\-]+)\s+(?=[a-zA-Z])'
         match = re.match(simple_pattern, ing_str)
         if match:
             quantity = match.group(1).strip()
