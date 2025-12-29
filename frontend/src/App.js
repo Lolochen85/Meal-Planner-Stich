@@ -575,9 +575,6 @@ function Dashboard({ user }) {
         <button className={`nav-tab ${activeTab === 'planner' ? 'active' : ''}`} onClick={() => setActiveTab('planner')}>
           📅 Dinner Planner
         </button>
-        <button className={`nav-tab ${activeTab === 'favorites' ? 'active' : ''}`} onClick={() => setActiveTab('favorites')}>
-          ⭐ Favourites
-        </button>
         <button className={`nav-tab ${activeTab === 'fridge' ? 'active' : ''}`} onClick={() => setActiveTab('fridge')}>
           🧊 Fridge
         </button>
@@ -591,14 +588,6 @@ function Dashboard({ user }) {
 
       {/* Content */}
       <main className="dashboard-content">
-        {activeTab === 'favorites' && (
-          <FavoritesTab
-            favorites={favorites}
-            onQuickAdd={handleQuickAdd}
-            favoritesCount={favorites.length}
-          />
-        )}
-
         {activeTab === 'recipes' && (
           <div className="recipes-netflix">
             <h2 className="section-title">🍽️ Browse Recipes by Category</h2>
