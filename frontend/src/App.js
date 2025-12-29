@@ -514,6 +514,65 @@ function Dashboard({ user }) {
     }
   };
 
+  // Freezer functions
+  const fetchFreezerItems = async () => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/freezer-items`, { credentials: 'include' });
+      if (response.ok) {
+        const data = await response.json();
+        setFreezerItems(data);
+      }
+    } catch (error) {
+      console.error('Error fetching freezer items:', error);
+    }
+  };
+
+  const addFreezerItem = async (item) => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/freezer-items`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(item)
+      });
+      if (response.ok) {
+        fetchFreezerItems();
+      }
+    } catch (error) {
+      console.error('Error adding freezer item:', error);
+    }
+  };
+
+  const deleteFreezerItem = async (itemId) => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/freezer-items/${itemId}`, {
+        method: 'DELETE',
+        credentials: 'include'
+      });
+      if (response.ok) {
+        fetchFreezerItems();
+      }
+    } catch (error) {
+      console.error('Error deleting freezer item:', error);
+    }
+  };
+
+  const updateFreezerItem = async (itemId, updates) => {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/freezer-items/${itemId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(updates)
+      });
+      if (response.ok) {
+        fetchFreezerItems();
+      }
+    } catch (error) {
+      console.error('Error updating freezer item:', error);
+    }
+  };
+
   return (
     <div className="dashboard">
       {/* Header */}
