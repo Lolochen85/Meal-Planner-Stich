@@ -1356,57 +1356,6 @@ function ShoppingListTab({ shoppingList, loading, generateShoppingList, mealPlan
   );
 }
 
-// Favorites Tab
-function FavoritesTab({ favorites, onQuickAdd, favoritesCount }) {
-  if (favoritesCount === 0) {
-    return (
-      <div className="favorites-content">
-        <div className="favorites-header">
-          <h2 className="heading-3">⭐ My Favourites</h2>
-        </div>
-        <div className="empty-state">
-          <p className="body-large">No favourites yet.</p>
-          <p className="body-medium">Click the ☆ star on any recipe to add it to your favourites!</p>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="favorites-content">
-      <div className="favorites-header">
-        <h2 className="heading-3">⭐ My Favourites ({favoritesCount})</h2>
-      </div>
-      <div className="favorites-grid">
-        {favorites.map(recipe => (
-          <div key={recipe.recipe_id} className="favorite-card">
-            <div className="favorite-image-container">
-              <img src={recipe.image_url} alt={recipe.name} className="favorite-image" />
-              {recipe.is_batch_cooking && <div className="batch-badge">🔥 BATCH</div>}
-              {recipe.is_freezable && <div className="freezable-badge">❄️ Freezable</div>}
-            </div>
-            <div className="favorite-card-content">
-              <h4 className="favorite-card-title">{recipe.name}</h4>
-              <div className="favorite-card-meta">
-                <span>⏱️ {recipe.prep_time}</span>
-                <span>🍳 {recipe.cook_time}</span>
-                <span>💪 {recipe.protein_per_serving}</span>
-              </div>
-              <p className="favorite-card-description">{recipe.description}</p>
-              <button 
-                onClick={() => onQuickAdd(recipe)} 
-                className="btn-quick-add"
-              >
-                + Add to Week
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 // App Router
 function AppRouter() {
   const location = useLocation();
