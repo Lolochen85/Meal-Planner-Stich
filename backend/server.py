@@ -654,9 +654,9 @@ async def generate_shopping_list(request: Request, body: Dict[str, str]):
 # Initialize Pre-populated Recipes
 
 def categorize_recipe_from_json(recipe_data: dict) -> str:
-    """Auto-categorize a recipe based on ingredients and subcategory keywords"""
+    """Auto-categorize a recipe based on subcategory, dish type, and ingredients"""
     
-    # Check subcategory first
+    # Get metadata
     subcategory = (recipe_data.get('subcategory') or '').lower()
     dish_type = (recipe_data.get('dish_type') or '').lower()
     name = (recipe_data.get('name') or '').lower()
@@ -670,46 +670,99 @@ def categorize_recipe_from_json(recipe_data: dict) -> str:
     
     combined_text = f"{subcategory} {dish_type} {name} {ingredients_text}"
     
-    # Category detection rules (ordered by priority)
-    # Fish & Seafood
-    fish_keywords = ['fish', 'salmon', 'tuna', 'cod', 'prawns', 'shrimp', 'seafood', 'mussel', 
-                     'crab', 'lobster', 'mackerel', 'sardine', 'anchov', 'haddock', 'tilapia',
-                     'sea bass', 'trout', 'halibut', 'scallop', 'squid', 'calamari', 'clam', 'oyster']
+    # === CATEGORY DETECTION (ordered by priority) ===
+    
+    # 1. DESSERTS - check first as they might contain eggs/dairy
+    if 'dessert' in subcategory or 'dessert' in dish_type:
+        return "Desserts & Sweet"
+    dessert_keywords = ['cake', 'brownie', 'cookie', 'biscuit', 'pudding', 'tart', 'pie', 
+                        'crumble', 'ice cream', 'sorbet', 'mousse', 'cheesecake', 'trifle',
+                        'meringue', 'pavlova', 'fudge', 'truffle', 'muffin', 'cupcake']
+    if any(kw in name for kw in dessert_keywords):
+        return "Desserts & Sweet"
+    
+    # 2. BREAKFAST
+    if 'breakfast' in subcategory or 'breakfast' in dish_type or 'brunch' in subcategory:
+        return "Breakfast & Brunch"
+    breakfast_keywords = ['pancake', 'waffle', 'omelette', 'omelet', 'scrambled egg', 
+                          'porridge', 'granola', 'smoothie bowl', 'french toast', 'eggs benedict']
+    if any(kw in name for kw in breakfast_keywords):
+        return "Breakfast & Brunch"
+    
+    # 3. FISH & SEAFOOD
+    if 'fish' in subcategory or 'seafood' in subcategory:
+        return "Fish & Seafood"
+    fish_keywords = ['fish', 'salmon', 'tuna', 'cod', 'prawns', 'prawn', 'shrimp', 'seafood', 
+                     'mussel', 'crab', 'lobster', 'mackerel', 'sardine', 'anchov', 'haddock', 
+                     'tilapia', 'sea bass', 'trout', 'halibut', 'scallop', 'squid', 'calamari', 
+                     'clam', 'oyster', 'monkfish', 'plaice', 'sole', 'bream', 'seabass']
     if any(kw in combined_text for kw in fish_keywords):
         return "Fish & Seafood"
     
-    # Vegetarian/Vegan
-    if 'vegan' in subcategory or 'vegan' in dish_type:
-        return "Vegetarian"
-    if 'vegetarian' in subcategory or 'vegetarian' in dish_type:
-        return "Vegetarian"
-    
-    # Poultry
-    poultry_keywords = ['chicken', 'turkey', 'duck', 'poultry']
+    # 4. POULTRY (Chicken, Turkey, Duck)
+    if 'chicken' in subcategory:
+        return "Chicken & Poultry"
+    poultry_keywords = ['chicken', 'turkey', 'duck', 'poultry', 'hen', 'guinea fowl']
     if any(kw in combined_text for kw in poultry_keywords):
-        return "Poultry"
+        return "Chicken & Poultry"
     
-    # Red Meat (Beef)
-    beef_keywords = ['beef', 'steak', 'mince', 'ground beef', 'sirloin', 'ribeye', 'brisket']
+    # 5. RED MEAT (Beef)
+    beef_keywords = ['beef', 'steak', 'sirloin', 'ribeye', 'brisket', 'oxtail', 'veal']
     if any(kw in combined_text for kw in beef_keywords):
-        return "Red Meat"
+        return "Beef"
     
-    # Pork & Lamb
-    pork_lamb_keywords = ['pork', 'lamb', 'bacon', 'ham', 'sausage', 'chorizo', 'prosciutto',
-                          'pancetta', 'gammon', 'mutton']
-    if any(kw in combined_text for kw in pork_lamb_keywords):
-        return "Pork & Lamb"
+    # 6. LAMB
+    lamb_keywords = ['lamb', 'mutton']
+    if any(kw in combined_text for kw in lamb_keywords):
+        return "Lamb"
     
-    # Check if it's explicitly in a meat category
-    if 'meat' in subcategory:
-        return "Red Meat"
+    # 7. PORK
+    pork_keywords = ['pork', 'bacon', 'ham', 'sausage', 'chorizo', 'prosciutto', 
+                     'pancetta', 'gammon', 'salami', 'pepperoni']
+    if any(kw in combined_text for kw in pork_keywords):
+        return "Pork"
     
-    # Default to Vegetarian if no meat detected
-    # (Desserts and other non-meat dishes)
+    # 8. PASTA & NOODLES
+    if 'pasta' in subcategory:
+        return "Pasta & Noodles"
+    pasta_keywords = ['spaghetti', 'penne', 'fusilli', 'tagliatelle', 'linguine', 'lasagne', 
+                      'lasagna', 'macaroni', 'ravioli', 'gnocchi', 'noodle', 'ramen', 
+                      'udon', 'pad thai', 'chow mein', 'lo mein', 'carbonara', 'bolognese']
+    if any(kw in name for kw in pasta_keywords):
+        return "Pasta & Noodles"
+    
+    # 9. SALADS
+    salad_keywords = ['salad']
+    if any(kw in name for kw in salad_keywords) and 'fruit salad' not in name:
+        return "Salads"
+    
+    # 10. SOUPS & STEWS
+    soup_keywords = ['soup', 'stew', 'chowder', 'broth', 'bisque', 'goulash', 'casserole']
+    if any(kw in name for kw in soup_keywords):
+        return "Soups & Stews"
+    
+    # 11. VEGAN (explicit)
+    if 'vegan' in subcategory or 'vegan' in dish_type:
+        return "Vegan"
+    
+    # 12. VEGETARIAN - Check if no meat detected
     meat_indicators = ['chicken', 'beef', 'pork', 'lamb', 'turkey', 'duck', 'fish', 'salmon',
-                       'prawn', 'shrimp', 'bacon', 'ham', 'sausage', 'meat']
+                       'prawn', 'shrimp', 'bacon', 'ham', 'sausage', 'meat', 'mince', 'steak',
+                       'chorizo', 'pancetta', 'anchov', 'tuna', 'cod', 'haddock', 'crab',
+                       'lobster', 'mussel', 'squid', 'pepperoni', 'salami']
+    
     if not any(kw in combined_text for kw in meat_indicators):
+        # Further categorize vegetarian dishes
+        if 'vegetarian' in subcategory:
+            return "Vegetarian"
+        if 'cheese' in subcategory or 'cheese' in name:
+            return "Vegetarian"
+        # Default vegetarian
         return "Vegetarian"
+    
+    # 13. Check explicit meat category
+    if 'meat' in subcategory:
+        return "Beef"
     
     return "Other"
 
