@@ -30,7 +30,7 @@ EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY")
 client = AsyncIOMotorClient(MONGO_URL)
 db = client[DB_NAME]
 
-SPOONACULAR_API_KEY = os.environ.get("SPOONACULAR_API_KEY")
+# SPOONACULAR_API_KEY removed – Spoonacular integration disabled
 
 # Collections
 users_collection = db["users"]
