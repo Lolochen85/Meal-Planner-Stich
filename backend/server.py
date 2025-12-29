@@ -735,27 +735,168 @@ def map_json_recipe_to_schema(recipe_data: dict) -> dict:
     nutrients = recipe_data.get('nutrients', {})
     protein = nutrients.get('protein', 'N/A')
     
-    # Parse ingredients - convert string list to structured format
+    # Parse ingredients - convert string list to structured format with proper quantity extraction
     ingredients_raw = recipe_data.get('ingredients', [])
     ingredients = []
+    
+    import re
+    
+    def parse_ingredient_string(ing_str: str) -> tuple:
+        """Parse ingredient string like '2 tbsp olive oil' into (quantity, name)"""
+        ing_str = ing_str.strip()
+        
+        # Common quantity patterns: "2 tbsp", "100g", "1/2 cup", "½ pack", "3-4", "2 x 400g"
+        quantity_pattern = r'^([\d½¼¾⅓⅔⅛/\-\s]+\s*(?:x\s*)?(?:tbsp|tsp|tablespoon|teaspoon|cup|cups|ml|l|litre|liter|g|kg|oz|lb|pound|pack|packs|bunch|bunches|handful|handfuls|pinch|slice|slices|piece|pieces|clove|cloves|sprig|sprigs|can|cans|tin|tins|jar|jars|bottle|bottles|sheet|sheets|rashers?|fillet|fillets|breast|breasts|thigh|thighs|stalk|stalks|head|heads|stick|sticks|large|medium|small|whole)?s?\s*)'
+        
+        match = re.match(quantity_pattern, ing_str, re.IGNORECASE)
+        if match:
+            quantity = match.group(1).strip()
+            name = ing_str[match.end():].strip()
+            # Clean up quantity
+            if quantity and name:
+                return quantity, name
+        
+        # Try simpler pattern: just leading numbers/fractions
+        simple_pattern = r'^([\d½¼¾⅓⅔⅛/\-]+)\s*'
+        match = re.match(simple_pattern, ing_str)
+        if match:
+            quantity = match.group(1).strip()
+            name = ing_str[match.end():].strip()
+            if quantity and name:
+                return quantity, name
+        
+        # No quantity found, return full string as name
+        return "", ing_str
+    
+    def categorize_ingredient(ing_str: str) -> str:
+        """Categorize ingredient based on keywords"""
+        ing_lower = ing_str.lower()
+        
+        # Meat & Poultry
+        if any(kw in ing_lower for kw in ['chicken', 'beef', 'pork', 'lamb', 'turkey', 'duck', 
+                                           'bacon', 'ham', 'sausage', 'mince', 'steak', 'fillet',
+                                           'breast', 'thigh', 'wing', 'drumstick', 'chorizo',
+                                           'prosciutto', 'pancetta', 'salami']):
+            return 'Meat & Poultry'
+        
+        # Fish & Seafood
+        if any(kw in ing_lower for kw in ['fish', 'salmon', 'tuna', 'cod', 'prawn', 'shrimp',
+                                           'mussel', 'crab', 'lobster', 'mackerel', 'sardine',
+                                           'anchov', 'haddock', 'tilapia', 'sea bass', 'trout',
+                                           'halibut', 'scallop', 'squid', 'calamari', 'clam',
+                                           'oyster', 'seafood', 'smoked salmon']):
+            return 'Fish & Seafood'
+        
+        # Dairy & Eggs
+        if any(kw in ing_lower for kw in ['milk', 'cream', 'cheese', 'yogurt', 'yoghurt', 
+                                           'butter', 'egg', 'creme fraiche', 'mascarpone',
+                                           'ricotta', 'mozzarella', 'parmesan', 'cheddar',
+                                           'feta', 'halloumi', 'brie', 'camembert', 'goat',
+                                           'soured cream', 'double cream', 'single cream']):
+            return 'Dairy & Eggs'
+        
+        # Fresh Produce - Vegetables
+        if any(kw in ing_lower for kw in ['tomato', 'onion', 'garlic', 'pepper', 'carrot',
+                                           'lettuce', 'spinach', 'potato', 'mushroom', 
+                                           'cucumber', 'celery', 'broccoli', 'cabbage',
+                                           'courgette', 'zucchini', 'aubergine', 'eggplant',
+                                           'leek', 'spring onion', 'shallot', 'beetroot',
+                                           'asparagus', 'corn', 'sweetcorn', 'pea', 'bean',
+                                           'kale', 'chard', 'rocket', 'watercress', 'radish',
+                                           'turnip', 'parsnip', 'swede', 'squash', 'pumpkin',
+                                           'cauliflower', 'fennel', 'artichoke', 'chilli',
+                                           'ginger', 'butternut', 'sweet potato']):
+            return 'Fresh Produce'
+        
+        # Fresh Produce - Fruits
+        if any(kw in ing_lower for kw in ['lemon', 'lime', 'orange', 'apple', 'banana',
+                                           'avocado', 'mango', 'pineapple', 'strawberr',
+                                           'blueberr', 'raspberr', 'blackberr', 'grape',
+                                           'melon', 'watermelon', 'peach', 'plum', 'pear',
+                                           'cherry', 'fig', 'pomegranate', 'passion fruit',
+                                           'kiwi', 'papaya', 'coconut', 'berries']):
+            return 'Fresh Produce'
+        
+        # Fresh Herbs
+        if any(kw in ing_lower for kw in ['basil', 'parsley', 'cilantro', 'coriander', 'mint',
+                                           'dill', 'chive', 'thyme', 'rosemary', 'sage',
+                                           'oregano', 'tarragon', 'bay leaf', 'bay leaves',
+                                           'fresh herb']):
+            return 'Fresh Herbs'
+        
+        # Bakery & Bread
+        if any(kw in ing_lower for kw in ['bread', 'roll', 'baguette', 'ciabatta', 'tortilla',
+                                           'wrap', 'pitta', 'pita', 'naan', 'flatbread',
+                                           'croissant', 'brioche', 'sourdough', 'focaccia',
+                                           'breadcrumb', 'crouton', 'toast']):
+            return 'Bakery'
+        
+        # Pasta, Rice & Grains
+        if any(kw in ing_lower for kw in ['pasta', 'spaghetti', 'penne', 'fusilli', 'tagliatelle',
+                                           'linguine', 'fettuccine', 'macaroni', 'lasagne',
+                                           'noodle', 'rice', 'risotto', 'arborio', 'basmati',
+                                           'quinoa', 'couscous', 'bulgur', 'barley', 'oat',
+                                           'polenta', 'orzo', 'gnocchi', 'pappardelle']):
+            return 'Pasta, Rice & Grains'
+        
+        # Canned & Jarred
+        if any(kw in ing_lower for kw in ['can ', 'canned', 'tinned', 'tin ', 'jar ', 'jarred',
+                                           'chopped tomato', 'passata', 'tomato puree',
+                                           'coconut milk', 'chickpea', 'kidney bean',
+                                           'black bean', 'cannellini', 'borlotti', 'lentil']):
+            return 'Canned & Jarred'
+        
+        # Oils, Vinegars & Condiments
+        if any(kw in ing_lower for kw in ['oil', 'olive oil', 'vegetable oil', 'sunflower',
+                                           'vinegar', 'balsamic', 'wine vinegar', 'soy sauce',
+                                           'worcestershire', 'fish sauce', 'oyster sauce',
+                                           'sriracha', 'tabasco', 'ketchup', 'mayonnaise',
+                                           'mustard', 'honey', 'maple syrup', 'tahini',
+                                           'harissa', 'pesto', 'miso']):
+            return 'Oils & Condiments'
+        
+        # Spices & Seasonings
+        if any(kw in ing_lower for kw in ['salt', 'pepper', 'cumin', 'coriander seed', 'paprika',
+                                           'turmeric', 'cinnamon', 'nutmeg', 'clove', 'cardamom',
+                                           'garam masala', 'curry', 'chilli powder', 'cayenne',
+                                           'oregano dried', 'dried herb', 'mixed spice',
+                                           'five spice', 'sumac', 'za\'atar', 'seasoning']):
+            return 'Spices & Seasonings'
+        
+        # Baking
+        if any(kw in ing_lower for kw in ['flour', 'sugar', 'baking powder', 'baking soda',
+                                           'bicarbonate', 'yeast', 'vanilla', 'cocoa',
+                                           'chocolate', 'icing', 'fondant', 'marzipan']):
+            return 'Baking'
+        
+        # Nuts & Seeds
+        if any(kw in ing_lower for kw in ['almond', 'walnut', 'cashew', 'pistachio', 'pecan',
+                                           'hazelnut', 'peanut', 'pine nut', 'macadamia',
+                                           'sesame', 'sunflower seed', 'pumpkin seed',
+                                           'chia', 'flax', 'nut']):
+            return 'Nuts & Seeds'
+        
+        # Stock & Broth
+        if any(kw in ing_lower for kw in ['stock', 'broth', 'bouillon', 'stock cube',
+                                           'chicken stock', 'beef stock', 'vegetable stock']):
+            return 'Stock & Broth'
+        
+        # Wine & Alcohol
+        if any(kw in ing_lower for kw in ['wine', 'beer', 'brandy', 'sherry', 'marsala',
+                                           'vermouth', 'rum', 'whisky', 'vodka', 'liqueur']):
+            return 'Wine & Cooking Alcohol'
+        
+        # Default
+        return 'Other'
+    
     for ing in ingredients_raw:
         if isinstance(ing, str):
-            # Guess category based on common keywords
-            ing_lower = ing.lower()
-            if any(kw in ing_lower for kw in ['chicken', 'beef', 'pork', 'lamb', 'fish', 'salmon', 'prawn', 'turkey', 'bacon', 'ham', 'sausage']):
-                category = 'meat'
-            elif any(kw in ing_lower for kw in ['milk', 'cream', 'cheese', 'yogurt', 'butter', 'egg']):
-                category = 'dairy'
-            elif any(kw in ing_lower for kw in ['tomato', 'onion', 'garlic', 'pepper', 'carrot', 'lettuce', 'spinach', 'potato', 'mushroom', 'cucumber', 'celery', 'broccoli', 'cabbage', 'avocado', 'lemon', 'lime', 'fresh']):
-                category = 'produce'
-            elif any(kw in ing_lower for kw in ['oil', 'salt', 'pepper', 'spice', 'flour', 'sugar', 'rice', 'pasta', 'noodle', 'stock', 'sauce', 'vinegar', 'can', 'tin']):
-                category = 'pantry'
-            else:
-                category = 'other'
+            quantity, name = parse_ingredient_string(ing)
+            category = categorize_ingredient(ing)
             
             ingredients.append({
-                "name": ing,
-                "quantity": "as needed",
+                "name": name if name else ing,
+                "quantity": quantity if quantity else "to taste",
                 "category": category
             })
         else:
