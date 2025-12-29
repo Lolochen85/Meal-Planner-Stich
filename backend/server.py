@@ -73,6 +73,15 @@ class PantryItem(BaseModel):
     best_before_date: Optional[str] = None  # Best before date
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+class FreezerItem(BaseModel):
+    item_id: str = Field(default_factory=lambda: f"freezer_{uuid.uuid4().hex[:12]}")
+    user_id: Optional[str] = None
+    name: str
+    quantity: str
+    category: Optional[str] = "Frozen"
+    frozen_date: Optional[str] = None  # Date item was frozen
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
 class Recipe(BaseModel):
     recipe_id: str = Field(default_factory=lambda: f"recipe_{uuid.uuid4().hex[:12]}")
     user_id: Optional[str] = None  # None for pre-populated recipes
