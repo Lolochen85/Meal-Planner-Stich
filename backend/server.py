@@ -653,22 +653,238 @@ async def generate_shopping_list(request: Request, body: Dict[str, str]):
 
 # Initialize Pre-populated Recipes
 
+def categorize_recipe_from_json(recipe_data: dict) -> str:
+    """Auto-categorize a recipe based on ingredients and subcategory keywords"""
+    
+    # Check subcategory first
+    subcategory = (recipe_data.get('subcategory') or '').lower()
+    dish_type = (recipe_data.get('dish_type') or '').lower()
+    name = (recipe_data.get('name') or '').lower()
+    
+    # Get all ingredients as lowercase text
+    ingredients_raw = recipe_data.get('ingredients', [])
+    if isinstance(ingredients_raw, list):
+        ingredients_text = ' '.join([str(i).lower() for i in ingredients_raw])
+    else:
+        ingredients_text = str(ingredients_raw).lower()
+    
+    combined_text = f"{subcategory} {dish_type} {name} {ingredients_text}"
+    
+    # Category detection rules (ordered by priority)
+    # Fish & Seafood
+    fish_keywords = ['fish', 'salmon', 'tuna', 'cod', 'prawns', 'shrimp', 'seafood', 'mussel', 
+                     'crab', 'lobster', 'mackerel', 'sardine', 'anchov', 'haddock', 'tilapia',
+                     'sea bass', 'trout', 'halibut', 'scallop', 'squid', 'calamari', 'clam', 'oyster']
+    if any(kw in combined_text for kw in fish_keywords):
+        return "Fish & Seafood"
+    
+    # Vegetarian/Vegan
+    if 'vegan' in subcategory or 'vegan' in dish_type:
+        return "Vegetarian"
+    if 'vegetarian' in subcategory or 'vegetarian' in dish_type:
+        return "Vegetarian"
+    
+    # Poultry
+    poultry_keywords = ['chicken', 'turkey', 'duck', 'poultry']
+    if any(kw in combined_text for kw in poultry_keywords):
+        return "Poultry"
+    
+    # Red Meat (Beef)
+    beef_keywords = ['beef', 'steak', 'mince', 'ground beef', 'sirloin', 'ribeye', 'brisket']
+    if any(kw in combined_text for kw in beef_keywords):
+        return "Red Meat"
+    
+    # Pork & Lamb
+    pork_lamb_keywords = ['pork', 'lamb', 'bacon', 'ham', 'sausage', 'chorizo', 'prosciutto',
+                          'pancetta', 'gammon', 'mutton']
+    if any(kw in combined_text for kw in pork_lamb_keywords):
+        return "Pork & Lamb"
+    
+    # Check if it's explicitly in a meat category
+    if 'meat' in subcategory:
+        return "Red Meat"
+    
+    # Default to Vegetarian if no meat detected
+    # (Desserts and other non-meat dishes)
+    meat_indicators = ['chicken', 'beef', 'pork', 'lamb', 'turkey', 'duck', 'fish', 'salmon',
+                       'prawn', 'shrimp', 'bacon', 'ham', 'sausage', 'meat']
+    if not any(kw in combined_text for kw in meat_indicators):
+        return "Vegetarian"
+    
+    return "Other"
+
+def map_json_recipe_to_schema(recipe_data: dict) -> dict:
+    """Map a recipe from recipes.json to our Recipe schema"""
+    
+    # Parse times
+    times = recipe_data.get('times', {})
+    prep_time = times.get('Preparation', 'N/A')
+    cook_time = times.get('Cooking', 'N/A')
+    if cook_time == 'No Time':
+        cook_time = '0 mins'
+    
+    # Parse servings
+    serves = recipe_data.get('serves', 2)
+    if isinstance(serves, str):
+        try:
+            serves = int(serves.split()[0])
+        except:
+            serves = 2
+    
+    # Parse protein from nutrients
+    nutrients = recipe_data.get('nutrients', {})
+    protein = nutrients.get('protein', 'N/A')
+    
+    # Parse ingredients - convert string list to structured format
+    ingredients_raw = recipe_data.get('ingredients', [])
+    ingredients = []
+    for ing in ingredients_raw:
+        if isinstance(ing, str):
+            # Guess category based on common keywords
+            ing_lower = ing.lower()
+            if any(kw in ing_lower for kw in ['chicken', 'beef', 'pork', 'lamb', 'fish', 'salmon', 'prawn', 'turkey', 'bacon', 'ham', 'sausage']):
+                category = 'meat'
+            elif any(kw in ing_lower for kw in ['milk', 'cream', 'cheese', 'yogurt', 'butter', 'egg']):
+                category = 'dairy'
+            elif any(kw in ing_lower for kw in ['tomato', 'onion', 'garlic', 'pepper', 'carrot', 'lettuce', 'spinach', 'potato', 'mushroom', 'cucumber', 'celery', 'broccoli', 'cabbage', 'avocado', 'lemon', 'lime', 'fresh']):
+                category = 'produce'
+            elif any(kw in ing_lower for kw in ['oil', 'salt', 'pepper', 'spice', 'flour', 'sugar', 'rice', 'pasta', 'noodle', 'stock', 'sauce', 'vinegar', 'can', 'tin']):
+                category = 'pantry'
+            else:
+                category = 'other'
+            
+            ingredients.append({
+                "name": ing,
+                "quantity": "as needed",
+                "category": category
+            })
+        else:
+            ingredients.append(ing)
+    
+    # Build tags
+    tags = []
+    difficulty = recipe_data.get('difficult', 'Easy')
+    if difficulty == 'Easy':
+        tags.append('easy')
+    subcategory = recipe_data.get('subcategory', '')
+    if 'vegan' in subcategory.lower():
+        tags.append('vegan')
+    if 'vegetarian' in subcategory.lower():
+        tags.append('vegetarian')
+    
+    # Determine meal type from subcategory/dish_type
+    subcategory_lower = (subcategory or '').lower()
+    dish_type_lower = (recipe_data.get('dish_type') or '').lower()
+    if 'breakfast' in subcategory_lower or 'breakfast' in dish_type_lower:
+        meal_type = 'breakfast'
+    elif 'lunch' in subcategory_lower or 'lunch' in dish_type_lower:
+        meal_type = 'lunch'
+    elif 'dessert' in subcategory_lower or 'dessert' in dish_type_lower:
+        meal_type = 'dessert'
+    else:
+        meal_type = 'dinner'
+    
+    return {
+        "recipe_id": f"json_{recipe_data.get('id', uuid.uuid4().hex[:12])}",
+        "user_id": None,  # Pre-populated recipe
+        "name": recipe_data.get('name', 'Unknown Recipe'),
+        "description": recipe_data.get('description', ''),
+        "prep_time": prep_time,
+        "cook_time": cook_time,
+        "servings": serves,
+        "servings_notes": f"Serves {serves}",
+        "protein_per_serving": protein,
+        "category": categorize_recipe_from_json(recipe_data),
+        "ingredients": ingredients,
+        "instructions": recipe_data.get('steps', []),
+        "cuisine": None,
+        "is_user_created": False,
+        "is_batch_cooking": False,
+        "batch_base_id": None,
+        "batch_group": None,
+        "batch_yield": None,
+        "is_freezable": False,
+        "tags": tags,
+        "image_url": recipe_data.get('image', 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c'),
+        "meal_type": meal_type,
+        "source_url": recipe_data.get('url'),  # Keep source URL for reference
+        "author": recipe_data.get('author'),
+        "difficulty": difficulty,
+        "nutrients": nutrients,
+        "created_at": datetime.now(timezone.utc)
+    }
+
+async def import_recipes_from_json():
+    """Import recipes from the user-provided recipes.json file"""
+    import json
+    import os
+    
+    json_path = "/app/artifacts/recipes.json"
+    
+    if not os.path.exists(json_path):
+        print(f"⚠️ recipes.json not found at {json_path}")
+        return 0
+    
+    try:
+        with open(json_path, 'r', encoding='utf-8') as f:
+            recipes_data = json.load(f)
+        
+        if not isinstance(recipes_data, list):
+            print("⚠️ recipes.json should contain a list of recipes")
+            return 0
+        
+        imported_count = 0
+        skipped_count = 0
+        
+        for recipe_data in recipes_data:
+            try:
+                mapped_recipe = map_json_recipe_to_schema(recipe_data)
+                
+                # Upsert: update if exists, insert if not
+                result = await recipes_collection.update_one(
+                    {"recipe_id": mapped_recipe["recipe_id"]},
+                    {"$set": mapped_recipe},
+                    upsert=True
+                )
+                
+                if result.upserted_id:
+                    imported_count += 1
+                else:
+                    skipped_count += 1
+                    
+            except Exception as e:
+                print(f"⚠️ Error importing recipe '{recipe_data.get('name', 'unknown')}': {e}")
+                continue
+        
+        print(f"✅ JSON Import: {imported_count} new recipes imported, {skipped_count} already existed")
+        return imported_count
+        
+    except Exception as e:
+        print(f"❌ Error reading recipes.json: {e}")
+        return 0
 
 @app.on_event("startup")
 async def initialize_recipes():
-    """Add MOB-style and Spoonacular recipes on startup"""
-    existing_count = await recipes_collection.count_documents({"user_id": None})
-
-    if existing_count == 0:
+    """Add MOB-style recipes and import from recipes.json on startup"""
+    
+    # First, check if MOB-style recipes exist
+    mob_count = await recipes_collection.count_documents({"user_id": None, "recipe_id": {"$not": {"$regex": "^json_"}}})
+    
+    if mob_count == 0:
         from comprehensive_recipes import get_comprehensive_recipes
         mob_recipes = get_comprehensive_recipes()
         if mob_recipes:
             await recipes_collection.insert_many(mob_recipes)
-            print(f"✅ Initialized {len(mob_recipes)} base recipes")
+            print(f"✅ Initialized {len(mob_recipes)} MOB-style recipes")
     else:
-        print(f"Recipes already initialized: {existing_count} existing")
-
-    # Spoonacular integration removed; only use curated MOB-style recipes
+        print(f"📚 MOB-style recipes already present: {mob_count}")
+    
+    # Then, import from recipes.json (with upsert to avoid duplicates)
+    json_imported = await import_recipes_from_json()
+    
+    # Final count
+    total_count = await recipes_collection.count_documents({"user_id": None})
+    print(f"📊 Total recipes available: {total_count}")
 
 @app.get("/api/health")
 async def health_check():
