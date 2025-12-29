@@ -378,6 +378,7 @@ body {
 .btn-quick-add:hover {
   background: var(--brand-hover);
   transform: scale(1.02);
+}
 
 .recipe-card-header-row {
   display: flex;
