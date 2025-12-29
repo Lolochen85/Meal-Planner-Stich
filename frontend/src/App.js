@@ -590,6 +590,7 @@ function Dashboard({ user }) {
       </nav>
 
       {/* Content */}
+      <main className="dashboard-content">
         {activeTab === 'favorites' && (
           <FavoritesTab
             favorites={favorites}
@@ -598,7 +599,6 @@ function Dashboard({ user }) {
           />
         )}
 
-      <main className="dashboard-content">
         {activeTab === 'recipes' && (
           <div className="recipes-netflix">
             <h2 className="section-title">🍽️ Browse Recipes by Category</h2>
