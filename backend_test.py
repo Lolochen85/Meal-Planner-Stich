@@ -459,7 +459,8 @@ print('Test data cleaned up');
         response = self.make_request("POST", "/meal-plans", data=test_meal_plan)
         if response and response.status_code == 200:
             created_plan = response.json()
-            plan_id = created_plan.get("plan_id")
+            plan_data = created_plan.get("plan")
+            plan_id = plan_data.get("plan_id") if plan_data else None
             if plan_id:
                 print("✅ POST /api/meal-plans passed")
                 results["create"] = {"status": "pass", "details": "Meal plan created successfully"}
