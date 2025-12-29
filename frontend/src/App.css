@@ -380,13 +380,6 @@ body {
   transform: scale(1.02);
 }
 
-.recipe-card-header-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
 .batch-tag-base {
   padding: 2px 8px;
   border-radius: 999px;
