@@ -626,6 +626,12 @@ async def generate_shopping_list(request: Request, body: Dict[str, str]):
         # Remove content in parentheses (often prep instructions or alternatives)
         name = re.sub(r'\([^)]*\)', '', name)
         
+        # Remove articles (a, an, the)
+        name = re.sub(r'\b(a|an|the)\b', '', name, flags=re.IGNORECASE)
+        
+        # Remove "of" phrases like "bunch of", "handful of"
+        name = re.sub(r'\bof\b', '', name)
+        
         # Clean up extra spaces and punctuation
         name = re.sub(r'[,;]+$', '', name)  # Remove trailing punctuation
         name = ' '.join(name.split())
