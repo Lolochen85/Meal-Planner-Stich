@@ -548,21 +548,12 @@ async def generate_shopping_list(request: Request, body: Dict[str, str]):
     
     # Get all recipes for the week
     recipe_ids = set()
-    # New structure: meals is flat dict {day: recipe_id}
-    print(f"DEBUG Shopping List: meal_plan['meals'] = {meal_plan['meals']}")
-    print(f"DEBUG Shopping List: meal_plan['meals'] type = {type(meal_plan['meals'])}")
-    
     for day, recipe_id in meal_plan["meals"].items():
-        print(f"DEBUG: Day {day}, recipe_id = {recipe_id}, type = {type(recipe_id)}")
         if recipe_id:
-            # Ensure recipe_id is a string, not a dict
             if isinstance(recipe_id, dict):
-                # If it's a dict, try to extract recipe_id field
                 recipe_id = recipe_id.get('recipe_id', None)
             if recipe_id and isinstance(recipe_id, str):
                 recipe_ids.add(recipe_id)
-    
-    print(f"DEBUG: Final recipe_ids = {recipe_ids}")
     
     if not recipe_ids:
         raise HTTPException(status_code=400, detail="No recipes planned for this week")
@@ -572,49 +563,234 @@ async def generate_shopping_list(request: Request, body: Dict[str, str]):
         {"_id": 0}
     ).to_list(length=None)
     
-    # Aggregate all ingredients from recipes
-    needed_ingredients = {}
+    # ====== IMPROVED QUANTITY PARSING & AGGREGATION ======
+    import re
+    from fractions import Fraction
+    
+    def normalize_ingredient_name(name: str) -> str:
+        """Normalize ingredient name for matching"""
+        name = name.lower().strip()
+        # Remove common prefixes/descriptors for matching
+        remove_words = ['fresh', 'dried', 'chopped', 'sliced', 'diced', 'minced', 
+                        'grated', 'crushed', 'roughly', 'finely', 'thinly', 'large',
+                        'medium', 'small', 'ripe', 'frozen', 'thawed', 'peeled']
+        for word in remove_words:
+            name = re.sub(rf'\b{word}\b', '', name)
+        # Clean up extra spaces
+        name = ' '.join(name.split())
+        return name
+    
+    def parse_quantity(qty_str: str) -> tuple:
+        """
+        Parse a quantity string into (amount, unit).
+        Returns (float_amount, unit_string) or (None, original_string) if unparseable.
+        """
+        if not qty_str:
+            return (None, '')
+        
+        qty_str = qty_str.strip()
+        
+        # Handle unicode fractions
+        fraction_map = {'½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 0.333, '⅔': 0.667, '⅛': 0.125}
+        for frac, val in fraction_map.items():
+            if frac in qty_str:
+                # Check if there's a whole number before the fraction
+                match = re.match(rf'^(\d+)\s*{frac}', qty_str)
+                if match:
+                    whole = float(match.group(1))
+                    qty_str = qty_str.replace(match.group(0), str(whole + val))
+                else:
+                    qty_str = qty_str.replace(frac, str(val))
+        
+        # Pattern: number (with optional fraction) followed by optional unit
+        pattern = r'^([\d./]+(?:\s*[\d./]+)?)\s*(.*)$'
+        match = re.match(pattern, qty_str)
+        
+        if match:
+            num_str = match.group(1).strip()
+            unit = match.group(2).strip().lower()
+            
+            try:
+                # Handle fractions like "1/2"
+                if '/' in num_str:
+                    parts = num_str.split()
+                    total = 0
+                    for part in parts:
+                        if '/' in part:
+                            total += float(Fraction(part))
+                        else:
+                            total += float(part)
+                    return (total, unit)
+                else:
+                    return (float(num_str), unit)
+            except:
+                return (None, qty_str)
+        
+        return (None, qty_str)
+    
+    def normalize_unit(unit: str) -> tuple:
+        """
+        Normalize units to a standard form. Returns (normalized_unit, multiplier).
+        The multiplier converts the unit to the base unit.
+        """
+        unit = unit.lower().strip()
+        
+        # Weight units -> grams
+        weight_map = {
+            'kg': ('g', 1000), 'kilogram': ('g', 1000), 'kilograms': ('g', 1000),
+            'g': ('g', 1), 'gram': ('g', 1), 'grams': ('g', 1),
+            'oz': ('g', 28.35), 'ounce': ('g', 28.35), 'ounces': ('g', 28.35),
+            'lb': ('g', 453.6), 'lbs': ('g', 453.6), 'pound': ('g', 453.6), 'pounds': ('g', 453.6),
+        }
+        
+        # Volume units -> ml
+        volume_map = {
+            'l': ('ml', 1000), 'litre': ('ml', 1000), 'litres': ('ml', 1000), 
+            'liter': ('ml', 1000), 'liters': ('ml', 1000),
+            'ml': ('ml', 1), 'millilitre': ('ml', 1), 'millilitres': ('ml', 1),
+            'tbsp': ('tbsp', 1), 'tablespoon': ('tbsp', 1), 'tablespoons': ('tbsp', 1),
+            'tsp': ('tsp', 1), 'teaspoon': ('tsp', 1), 'teaspoons': ('tsp', 1),
+            'cup': ('cup', 1), 'cups': ('cup', 1),
+        }
+        
+        # Count units (keep as-is but normalize plural)
+        count_map = {
+            'tin': ('tin', 1), 'tins': ('tin', 1), 'can': ('tin', 1), 'cans': ('tin', 1),
+            'pack': ('pack', 1), 'packs': ('pack', 1), 'packet': ('pack', 1), 'packets': ('pack', 1),
+            'bunch': ('bunch', 1), 'bunches': ('bunch', 1),
+            'clove': ('clove', 1), 'cloves': ('clove', 1),
+            'slice': ('slice', 1), 'slices': ('slice', 1),
+            'piece': ('piece', 1), 'pieces': ('piece', 1),
+            'sprig': ('sprig', 1), 'sprigs': ('sprig', 1),
+            'handful': ('handful', 1), 'handfuls': ('handful', 1),
+            'rasher': ('rasher', 1), 'rashers': ('rasher', 1),
+            'fillet': ('fillet', 1), 'fillets': ('fillet', 1),
+            'breast': ('breast', 1), 'breasts': ('breast', 1),
+            'thigh': ('thigh', 1), 'thighs': ('thigh', 1),
+            'stalk': ('stalk', 1), 'stalks': ('stalk', 1),
+            'head': ('head', 1), 'heads': ('head', 1),
+            'stick': ('stick', 1), 'sticks': ('stick', 1),
+        }
+        
+        # Check each map
+        for unit_map in [weight_map, volume_map, count_map]:
+            if unit in unit_map:
+                return unit_map[unit]
+        
+        # Unknown unit, return as-is
+        return (unit, 1)
+    
+    def format_quantity(amount: float, unit: str) -> str:
+        """Format a quantity nicely for display"""
+        if amount is None:
+            return unit if unit else "to taste"
+        
+        # Convert back from base units for display
+        if unit == 'g' and amount >= 1000:
+            amount = amount / 1000
+            unit = 'kg'
+        elif unit == 'ml' and amount >= 1000:
+            amount = amount / 1000
+            unit = 'L'
+        
+        # Format the number nicely
+        if amount == int(amount):
+            amount_str = str(int(amount))
+        elif amount < 1:
+            # Try to show as fraction for small amounts
+            if abs(amount - 0.5) < 0.01:
+                amount_str = '½'
+            elif abs(amount - 0.25) < 0.01:
+                amount_str = '¼'
+            elif abs(amount - 0.75) < 0.01:
+                amount_str = '¾'
+            elif abs(amount - 0.333) < 0.01:
+                amount_str = '⅓'
+            elif abs(amount - 0.667) < 0.01:
+                amount_str = '⅔'
+            else:
+                amount_str = f"{amount:.1f}"
+        else:
+            # Check for .5 endings
+            if abs(amount - int(amount) - 0.5) < 0.01:
+                amount_str = f"{int(amount)}½"
+            else:
+                amount_str = f"{amount:.1f}" if amount != int(amount) else str(int(amount))
+        
+        if unit:
+            return f"{amount_str} {unit}"
+        else:
+            return amount_str
+    
+    # Aggregate ingredients with proper quantity combining
+    aggregated = {}  # key: normalized_name, value: {name, quantities: {unit: amount}, category}
+    
     for recipe in recipes:
         for ingredient in recipe.get("ingredients", []):
-            name = ingredient["name"].lower()
-            if name in needed_ingredients:
-                # Simple aggregation (would need better quantity parsing in production)
-                needed_ingredients[name]["quantity"] += f" + {ingredient['quantity']}"
-            else:
-                needed_ingredients[name] = {
-                    "name": ingredient["name"],
-                    "quantity": ingredient["quantity"],
-                    "category": ingredient.get("category", "Other")
+            orig_name = ingredient.get("name", "").strip()
+            norm_name = normalize_ingredient_name(orig_name)
+            qty_str = ingredient.get("quantity", "")
+            category = ingredient.get("category", "Other")
+            
+            amount, unit = parse_quantity(qty_str)
+            norm_unit, multiplier = normalize_unit(unit)
+            
+            if norm_name not in aggregated:
+                aggregated[norm_name] = {
+                    "display_name": orig_name,  # Keep first occurrence's display name
+                    "quantities": {},
+                    "category": category,
+                    "unparseable": []
                 }
+            
+            if amount is not None:
+                # Convert to base unit and add
+                base_amount = amount * multiplier
+                if norm_unit in aggregated[norm_name]["quantities"]:
+                    aggregated[norm_name]["quantities"][norm_unit] += base_amount
+                else:
+                    aggregated[norm_name]["quantities"][norm_unit] = base_amount
+            else:
+                # Couldn't parse, keep original for display
+                aggregated[norm_name]["unparseable"].append(qty_str)
+    
+    # Build final shopping list
+    needed_ingredients = {}
+    for norm_name, data in aggregated.items():
+        # Format the combined quantity
+        qty_parts = []
+        for unit, amount in data["quantities"].items():
+            qty_parts.append(format_quantity(amount, unit))
+        
+        # Add unparseable quantities
+        for unparsed in data["unparseable"]:
+            if unparsed and unparsed not in qty_parts:
+                qty_parts.append(unparsed)
+        
+        combined_qty = " + ".join(qty_parts) if qty_parts else "to taste"
+        
+        needed_ingredients[norm_name] = {
+            "name": data["display_name"],
+            "quantity": combined_qty,
+            "category": data["category"]
+        }
     
     # Get fridge items
     fridge_items = await fridge_items_collection.find({"user_id": user.user_id}, {"_id": 0}).to_list(length=None)
-    fridge_items_map = {item["name"].lower(): item for item in fridge_items}
+    fridge_items_map = {normalize_ingredient_name(item["name"]): item for item in fridge_items}
 
     # Get pantry items
     pantry_items = await pantry_items_collection.find({"user_id": user.user_id}, {"_id": 0}).to_list(length=None)
-    pantry_items_map = {item["name"].lower(): item for item in pantry_items}
+    pantry_items_map = {normalize_ingredient_name(item["name"]): item for item in pantry_items}
     
-    # Enrich needed ingredients with availability info from fridge and pantry
+    # Enrich needed ingredients with availability info
     shopping_list = []
-    for name, ingredient in needed_ingredients.items():
+    for norm_name, ingredient in needed_ingredients.items():
         availability_sources = []
         available_quantity_parts = []
-        enough_flag = False  # Best-effort boolean if we can compare quantities
 
-        # Helper: try to extract a numeric amount from a quantity string (very simple)
-        def parse_simple_amount(q: str):
-            try:
-                # Take the first token that looks like a number
-                token = (q or "").split()[0]
-                return float(token)
-            except Exception:
-                return None
-
-        needed_amount = parse_simple_amount(ingredient.get("quantity", ""))
-
-        fridge_item = fridge_items_map.get(name)
-        pantry_item = pantry_items_map.get(name)
+        fridge_item = fridge_items_map.get(norm_name)
+        pantry_item = pantry_items_map.get(norm_name)
 
         if fridge_item:
             availability_sources.append("fridge")
@@ -623,26 +799,12 @@ async def generate_shopping_list(request: Request, body: Dict[str, str]):
             availability_sources.append("pantry")
             available_quantity_parts.append(f"Pantry: {pantry_item['quantity']}")
 
-        # Very simple "enough" check: only when we have a clean number and a single source
-        if needed_amount is not None and (fridge_item or pantry_item) and not (fridge_item and pantry_item):
-            source_item = fridge_item or pantry_item
-            available_amount = parse_simple_amount(source_item.get("quantity", ""))
-            if available_amount is not None and available_amount >= needed_amount:
-                enough_flag = True
-
-        # Build note text for UI
         if availability_sources:
             ingredient["available_in"] = availability_sources
             ingredient["available_quantity"] = " ; ".join(available_quantity_parts)
-            ingredient["enough_available"] = enough_flag
-
-            if enough_flag:
-                ingredient["note"] = f"Already available ({ingredient['available_quantity']}) — should be enough."
-            else:
-                ingredient["note"] = f"Some available ({ingredient['available_quantity']}) — please check if enough."
+            ingredient["note"] = f"Available: {ingredient['available_quantity']}"
         else:
             ingredient["available_in"] = []
-            ingredient["enough_available"] = False
 
         shopping_list.append(ingredient)
     
