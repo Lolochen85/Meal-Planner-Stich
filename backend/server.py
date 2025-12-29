@@ -685,17 +685,22 @@ def categorize_recipe_from_json(recipe_data: dict) -> str:
     # 2. DESSERTS - be more specific to avoid savoury items
     if 'dessert' in subcategory or 'dessert' in dish_type:
         return "Desserts & Sweet"
-    # Sweet dessert keywords - check name only
-    dessert_keywords = ['cake', 'brownie', 'cookie', 'biscuit', 'pudding', 'tart', 
-                        'crumble', 'ice cream', 'sorbet', 'mousse', 'cheesecake', 'trifle',
-                        'meringue', 'pavlova', 'fudge', 'truffle', 'cupcake', 'tiramisu',
-                        'panna cotta', 'soufflé', 'souffle', 'sundae', 'parfait',
-                        'chocolate', 'caramel', 'toffee', 'sticky toffee']
-    # Check for sweet context - avoid savoury "pies" and "muffins"
+    # Sweet dessert keywords - check name only, be very specific
+    dessert_keywords = ['brownie', 'cookie', 'biscuit', 'pudding', 'ice cream', 'sorbet', 
+                        'mousse', 'cheesecake', 'trifle', 'meringue', 'pavlova', 'fudge', 
+                        'truffle', 'cupcake', 'tiramisu', 'panna cotta', 'soufflé', 'souffle', 
+                        'sundae', 'parfait', 'sticky toffee', 'crème brûlée', 'creme brulee']
     if any(kw in name for kw in dessert_keywords):
         return "Desserts & Sweet"
-    # Sweet pies specifically
-    if 'pie' in name and any(sweet in name for sweet in ['apple', 'berry', 'cherry', 'peach', 'pecan', 'pumpkin', 'lemon', 'key lime', 'chocolate', 'cream']):
+    # Cakes - but not rice cakes, fish cakes, crab cakes etc
+    if 'cake' in name and not any(x in name for x in ['rice cake', 'fish cake', 'crab cake', 'potato cake', 'bubble']):
+        return "Desserts & Sweet"
+    # Sweet pies and tarts specifically
+    sweet_indicators = ['apple', 'berry', 'cherry', 'peach', 'pecan', 'pumpkin pie', 
+                        'lemon', 'key lime', 'chocolate', 'cream', 'fruit', 'apricot', 
+                        'raspberry', 'strawberry', 'blueberry', 'orange', 'vanilla',
+                        'caramel', 'toffee', 'custard', 'almond']
+    if ('pie' in name or 'tart' in name or 'crumble' in name) and any(sweet in name for sweet in sweet_indicators):
         return "Desserts & Sweet"
     
     # 3. FISH & SEAFOOD
