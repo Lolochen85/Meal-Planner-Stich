@@ -688,20 +688,37 @@ def categorize_recipe_from_json(recipe_data: dict) -> str:
     # Sweet dessert keywords - check name only, be very specific
     dessert_keywords = ['brownie', 'cookie', 'biscuit', 'pudding', 'ice cream', 'sorbet', 
                         'mousse', 'cheesecake', 'trifle', 'meringue', 'pavlova', 'fudge', 
-                        'truffle', 'cupcake', 'tiramisu', 'panna cotta', 'soufflé', 'souffle', 
-                        'sundae', 'parfait', 'sticky toffee', 'crème brûlée', 'creme brulee']
+                        'truffle', 'cupcake', 'tiramisu', 'panna cotta', 'crème brûlée', 
+                        'creme brulee', 'sundae', 'parfait', 'sticky toffee']
     if any(kw in name for kw in dessert_keywords):
-        return "Desserts & Sweet"
+        # But exclude savoury mousses/puddings
+        if 'mousse' in name and any(x in name for x in ['salmon', 'fish', 'chicken', 'ham']):
+            pass  # Not a dessert
+        elif 'pudding' in name and any(x in name for x in ['yorkshire', 'black', 'steak']):
+            pass  # Not a dessert
+        else:
+            return "Desserts & Sweet"
     # Cakes - but not rice cakes, fish cakes, crab cakes etc
-    if 'cake' in name and not any(x in name for x in ['rice cake', 'fish cake', 'crab cake', 'potato cake', 'bubble']):
+    if 'cake' in name and not any(x in name for x in ['rice cake', 'fish cake', 'crab cake', 'potato cake', 'bubble', 'pancake']):
         return "Desserts & Sweet"
+    # Soufflés - only sweet ones
+    if 'soufflé' in name or 'souffle' in name:
+        if any(sweet in name for sweet in ['chocolate', 'raspberry', 'lemon', 'orange', 'vanilla', 'strawberry']):
+            return "Desserts & Sweet"
+        # Otherwise it's probably savoury (cheese soufflé etc)
     # Sweet pies and tarts specifically
     sweet_indicators = ['apple', 'berry', 'cherry', 'peach', 'pecan', 'pumpkin pie', 
-                        'lemon', 'key lime', 'chocolate', 'cream', 'fruit', 'apricot', 
-                        'raspberry', 'strawberry', 'blueberry', 'orange', 'vanilla',
-                        'caramel', 'toffee', 'custard', 'almond']
-    if ('pie' in name or 'tart' in name or 'crumble' in name) and any(sweet in name for sweet in sweet_indicators):
-        return "Desserts & Sweet"
+                        'lemon', 'key lime', 'chocolate', 'fruit', 'apricot', 
+                        'raspberry', 'strawberry', 'blueberry', 'vanilla',
+                        'custard', 'almond', 'pear', 'plum', 'rhubarb', 'mango', 
+                        'banoffee', 'treacle', 'pecan']
+    # Exclude savoury tarts/pies with cheese, onion, meat
+    savoury_indicators = ['cheese', 'onion', 'ham', 'bacon', 'chicken', 'beef', 'pork', 
+                          'goat', 'mushroom', 'spinach', 'tomato', 'vegetable', 'quiche',
+                          'shepherd', 'cottage', 'fish', 'meat', 'potato', 'leek']
+    if ('pie' in name or 'tart' in name or 'crumble' in name):
+        if any(sweet in name for sweet in sweet_indicators) and not any(sav in name for sav in savoury_indicators):
+            return "Desserts & Sweet"
     
     # 3. FISH & SEAFOOD
     if 'fish' in subcategory or 'seafood' in subcategory:
