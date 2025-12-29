@@ -668,13 +668,7 @@ async def initialize_recipes():
     else:
         print(f"Recipes already initialized: {existing_count} existing")
 
-    # Always try to top up from Spoonacular to reach richer selection
-    try:
-        await fetch_spoonacular_recipes()
-    except Exception as e:
-        print(f"Error during Spoonacular import: {e}")
-
-        print(f"✅ Initialized {len(mob_recipes)} recipes")
+    # Spoonacular integration removed; only use curated MOB-style recipes
 
 @app.get("/api/health")
 async def health_check():
