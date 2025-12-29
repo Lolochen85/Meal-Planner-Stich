@@ -446,13 +446,13 @@ print('Test data cleaned up');
         test_meal_plan = {
             "week_start_date": week_start,
             "meals": {
-                "monday": {"breakfast": recipe_id, "lunch": None, "dinner": recipe_id},
-                "tuesday": {"breakfast": None, "lunch": recipe_id, "dinner": None},
-                "wednesday": {"breakfast": recipe_id, "lunch": recipe_id, "dinner": recipe_id},
-                "thursday": {"breakfast": None, "lunch": None, "dinner": recipe_id},
-                "friday": {"breakfast": recipe_id, "lunch": None, "dinner": None},
-                "saturday": {"breakfast": None, "lunch": recipe_id, "dinner": recipe_id},
-                "sunday": {"breakfast": recipe_id, "lunch": recipe_id, "dinner": None}
+                "monday": recipe_id,
+                "tuesday": recipe_id,
+                "wednesday": None,
+                "thursday": None,
+                "friday": None,
+                "saturday": None,
+                "sunday": None
             }
         }
         
