@@ -567,18 +567,215 @@ async def generate_shopping_list(request: Request, body: Dict[str, str]):
     import re
     from fractions import Fraction
     
-    def normalize_ingredient_name(name: str) -> str:
-        """Normalize ingredient name for matching"""
+    def clean_ingredient_name(name: str) -> tuple:
+        """
+        Clean ingredient name by removing preparation instructions.
+        Returns (clean_name, display_name)
+        """
+        original = name
         name = name.lower().strip()
-        # Remove common prefixes/descriptors for matching
-        remove_words = ['fresh', 'dried', 'chopped', 'sliced', 'diced', 'minced', 
-                        'grated', 'crushed', 'roughly', 'finely', 'thinly', 'large',
-                        'medium', 'small', 'ripe', 'frozen', 'thawed', 'peeled']
-        for word in remove_words:
-            name = re.sub(rf'\b{word}\b', '', name)
-        # Clean up extra spaces
+        
+        # Common abbreviations -> full names
+        abbreviations = {
+            'avo': 'avocado',
+            'veg': 'vegetable',
+            'choc': 'chocolate',
+            'tom': 'tomato',
+            'parm': 'parmesan',
+            'mozz': 'mozzarella',
+            'cuke': 'cucumber',
+            'zuke': 'courgette',
+            'spud': 'potato',
+            'cauli': 'cauliflower',
+            'broc': 'broccoli',
+        }
+        for abbr, full in abbreviations.items():
+            if name == abbr or name.startswith(abbr + ' ') or name.startswith(abbr + ','):
+                name = name.replace(abbr, full, 1)
+        
+        # Remove preparation instructions (everything after comma or certain phrases)
+        # e.g., "avocado, stoned and sliced" -> "avocado"
+        prep_separators = [', ', ' - ', ' – ']
+        for sep in prep_separators:
+            if sep in name:
+                name = name.split(sep)[0]
+        
+        # Remove preparation words/phrases
+        prep_patterns = [
+            r'\bstoned\b', r'\bpitted\b', r'\bseeded\b', r'\bdeseeded\b',
+            r'\bchopped\b', r'\bsliced\b', r'\bdiced\b', r'\bminced\b',
+            r'\bgrated\b', r'\bshredded\b', r'\bcrushed\b', r'\bmashed\b',
+            r'\broughly\b', r'\bfinely\b', r'\bthinly\b', r'\bcoarsely\b',
+            r'\bpeeled\b', r'\btrimmed\b', r'\bcored\b', r'\bhalved\b',
+            r'\bquartered\b', r'\bcubed\b', r'\bjulienned\b',
+            r'\bto serve\b', r'\bfor serving\b', r'\bto garnish\b',
+            r'\bcut into.*', r'\bbroken into.*', r'\btorn into.*',
+            r'\bfresh\b', r'\bdried\b', r'\bfrozen\b', r'\bthawed\b',
+            r'\braw\b', r'\bcooked\b', r'\broasted\b', r'\btoasted\b',
+            r'\bsoftened\b', r'\bmelted\b', r'\broom temperature\b',
+            r'\bat room temp.*', r'\bwarm\b', r'\bcold\b', r'\bchilled\b',
+            r'\bripe\b', r'\boverr?ipe\b', r'\bunripe\b',
+            r'\blarge\b', r'\bmedium\b', r'\bsmall\b', r'\bbaby\b',
+            r'\bwhole\b', r'\bhalf\b', r'\bhalves\b',
+            r'\boptional\b', r'\bto taste\b',
+            r'\bplus extra.*', r'\bextra for.*',
+        ]
+        for pattern in prep_patterns:
+            name = re.sub(pattern, '', name, flags=re.IGNORECASE)
+        
+        # Remove content in parentheses (often prep instructions or alternatives)
+        name = re.sub(r'\([^)]*\)', '', name)
+        
+        # Clean up extra spaces and punctuation
+        name = re.sub(r'[,;]+$', '', name)  # Remove trailing punctuation
         name = ' '.join(name.split())
+        
+        # Create display name (capitalize first letter)
+        display_name = name.capitalize() if name else original.capitalize()
+        
+        return (name, display_name)
+    
+    def normalize_for_matching(name: str) -> str:
+        """Further normalize name for matching similar ingredients"""
+        name = name.lower().strip()
+        
+        # Singularize common plurals
+        if name.endswith('oes'):  # tomatoes -> tomato
+            name = name[:-2]
+        elif name.endswith('ies'):  # berries -> berry
+            name = name[:-3] + 'y'
+        elif name.endswith('ves'):  # halves -> half
+            name = name[:-3] + 'f'
+        elif name.endswith('s') and not name.endswith('ss'):
+            name = name[:-1]
+        
+        # Common ingredient synonyms
+        synonyms = {
+            'spring onion': 'green onion',
+            'scallion': 'green onion',
+            'coriander': 'cilantro',
+            'courgette': 'zucchini',
+            'aubergine': 'eggplant',
+            'capsicum': 'bell pepper',
+            'rocket': 'arugula',
+            'prawns': 'shrimp',
+            'mince': 'ground meat',
+            'minced beef': 'ground beef',
+            'minced pork': 'ground pork',
+            'minced lamb': 'ground lamb',
+            'double cream': 'heavy cream',
+            'single cream': 'light cream',
+            'caster sugar': 'superfine sugar',
+            'icing sugar': 'powdered sugar',
+            'plain flour': 'all-purpose flour',
+            'self-raising flour': 'self-rising flour',
+            'bicarbonate of soda': 'baking soda',
+        }
+        for syn, standard in synonyms.items():
+            if syn in name:
+                name = name.replace(syn, standard)
+        
         return name
+    
+    def categorize_for_shopping(name: str) -> str:
+        """Categorize ingredient for shopping list sections"""
+        name_lower = name.lower()
+        
+        # Fresh Produce - Fruits & Vegetables
+        produce_veg = ['tomato', 'onion', 'garlic', 'pepper', 'carrot', 'potato', 
+                       'lettuce', 'spinach', 'kale', 'cabbage', 'broccoli', 'cauliflower',
+                       'courgette', 'zucchini', 'aubergine', 'eggplant', 'mushroom',
+                       'cucumber', 'celery', 'leek', 'spring onion', 'shallot',
+                       'asparagus', 'bean', 'pea', 'sweetcorn', 'corn', 'squash',
+                       'pumpkin', 'beetroot', 'radish', 'turnip', 'parsnip', 'swede',
+                       'fennel', 'artichoke', 'avocado', 'chilli', 'ginger', 'sweet potato']
+        produce_fruit = ['lemon', 'lime', 'orange', 'apple', 'banana', 'mango', 
+                         'pineapple', 'strawberr', 'blueberr', 'raspberr', 'grape',
+                         'melon', 'peach', 'plum', 'pear', 'cherry', 'fig', 'kiwi',
+                         'pomegranate', 'passion fruit', 'coconut', 'berries']
+        fresh_herbs = ['basil', 'parsley', 'cilantro', 'coriander', 'mint', 'dill',
+                       'chive', 'thyme', 'rosemary', 'sage', 'oregano', 'tarragon',
+                       'bay leaf', 'bay leaves']
+        
+        if any(v in name_lower for v in produce_veg):
+            return 'Fresh Vegetables'
+        if any(f in name_lower for f in produce_fruit):
+            return 'Fresh Fruit'
+        if any(h in name_lower for h in fresh_herbs):
+            return 'Fresh Herbs'
+        
+        # Meat & Poultry
+        meat = ['chicken', 'beef', 'pork', 'lamb', 'turkey', 'duck', 'bacon', 
+                'ham', 'sausage', 'mince', 'steak', 'fillet', 'breast', 'thigh',
+                'wing', 'drumstick', 'chorizo', 'prosciutto', 'pancetta', 'salami']
+        if any(m in name_lower for m in meat):
+            return 'Meat & Poultry'
+        
+        # Fish & Seafood
+        fish = ['fish', 'salmon', 'tuna', 'cod', 'prawn', 'shrimp', 'mussel',
+                'crab', 'lobster', 'mackerel', 'sardine', 'anchov', 'haddock',
+                'tilapia', 'sea bass', 'trout', 'halibut', 'scallop', 'squid']
+        if any(f in name_lower for f in fish):
+            return 'Fish & Seafood'
+        
+        # Dairy & Eggs
+        dairy = ['milk', 'cream', 'cheese', 'yogurt', 'yoghurt', 'butter', 'egg',
+                 'creme fraiche', 'mascarpone', 'ricotta', 'mozzarella', 'parmesan',
+                 'cheddar', 'feta', 'halloumi', 'brie', 'goat cheese']
+        if any(d in name_lower for d in dairy):
+            return 'Dairy & Eggs'
+        
+        # Bakery
+        bakery = ['bread', 'roll', 'baguette', 'ciabatta', 'tortilla', 'wrap',
+                  'pitta', 'pita', 'naan', 'flatbread', 'croissant', 'brioche']
+        if any(b in name_lower for b in bakery):
+            return 'Bakery'
+        
+        # Pasta, Rice & Grains
+        grains = ['pasta', 'spaghetti', 'penne', 'fusilli', 'tagliatelle', 'linguine',
+                  'lasagne', 'noodle', 'rice', 'risotto', 'quinoa', 'couscous',
+                  'bulgur', 'barley', 'oat', 'polenta', 'orzo', 'gnocchi']
+        if any(g in name_lower for g in grains):
+            return 'Pasta, Rice & Grains'
+        
+        # Canned & Jarred
+        canned = ['tinned', 'canned', 'can of', 'tin of', 'passata', 'chopped tomato',
+                  'coconut milk', 'chickpea', 'kidney bean', 'black bean', 'lentil']
+        if any(c in name_lower for c in canned):
+            return 'Canned & Jarred'
+        
+        # Oils, Sauces & Condiments
+        condiments = ['oil', 'olive oil', 'vegetable oil', 'vinegar', 'soy sauce',
+                      'worcestershire', 'fish sauce', 'oyster sauce', 'ketchup',
+                      'mayonnaise', 'mustard', 'honey', 'maple syrup', 'tahini',
+                      'harissa', 'pesto', 'miso', 'sriracha', 'hot sauce']
+        if any(c in name_lower for c in condiments):
+            return 'Oils & Condiments'
+        
+        # Spices & Seasonings
+        spices = ['salt', 'pepper', 'cumin', 'paprika', 'turmeric', 'cinnamon',
+                  'nutmeg', 'cardamom', 'garam masala', 'curry', 'chilli powder',
+                  'cayenne', 'mixed spice', 'five spice', 'oregano dried']
+        if any(s in name_lower for s in spices):
+            return 'Spices & Seasonings'
+        
+        # Baking
+        baking = ['flour', 'sugar', 'baking powder', 'baking soda', 'bicarbonate',
+                  'yeast', 'vanilla', 'cocoa', 'chocolate']
+        if any(b in name_lower for b in baking):
+            return 'Baking'
+        
+        # Nuts & Seeds
+        nuts = ['almond', 'walnut', 'cashew', 'pistachio', 'pecan', 'hazelnut',
+                'peanut', 'pine nut', 'sesame', 'sunflower seed', 'pumpkin seed']
+        if any(n in name_lower for n in nuts):
+            return 'Nuts & Seeds'
+        
+        # Stock & Broth
+        if 'stock' in name_lower or 'broth' in name_lower or 'bouillon' in name_lower:
+            return 'Stock & Broth'
+        
+        return 'Other'
     
     def parse_quantity(qty_str: str) -> tuple:
         """
