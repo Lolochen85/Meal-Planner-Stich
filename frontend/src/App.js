@@ -676,6 +676,15 @@ function Dashboard({ user }) {
           />
         )}
 
+        {activeTab === 'freezer' && (
+          <FreezerTab
+            freezerItems={freezerItems}
+            addFreezerItem={addFreezerItem}
+            deleteFreezerItem={deleteFreezerItem}
+            updateFreezerItem={updateFreezerItem}
+          />
+        )}
+
         {activeTab === 'pantry' && (
           <PantryTab
             pantryItems={pantryItems}
