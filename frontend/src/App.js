@@ -1403,6 +1403,135 @@ function PantryTab({ pantryItems, addPantryItem, deletePantryItem, updatePantryI
   );
 }
 
+// Freezer Tab
+function FreezerTab({ freezerItems, addFreezerItem, deleteFreezerItem, updateFreezerItem }) {
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [editingItemId, setEditingItemId] = useState(null);
+  const [formData, setFormData] = useState({ name: '', quantity: '', category: 'Frozen', frozen_date: '' });
+
+  const openAddForm = () => {
+    setFormData({ name: '', quantity: '', category: 'Frozen', frozen_date: '' });
+    setEditingItemId(null);
+    setShowAddForm(true);
+  };
+
+  const openEditForm = (item) => {
+    setFormData({
+      name: item.name,
+      quantity: item.quantity,
+      category: item.category || 'Frozen',
+      frozen_date: item.frozen_date || ''
+    });
+    setEditingItemId(item.item_id);
+    setShowAddForm(true);
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (editingItemId) {
+      updateFreezerItem(editingItemId, formData);
+    } else {
+      addFreezerItem(formData);
+    }
+    setFormData({ name: '', quantity: '', category: 'Frozen', frozen_date: '' });
+    setEditingItemId(null);
+    setShowAddForm(false);
+  };
+
+  const sortedItems = [...freezerItems].sort((a, b) => {
+    if (!a.frozen_date) return 1;
+    if (!b.frozen_date) return -1;
+    return new Date(a.frozen_date) - new Date(b.frozen_date);
+  });
+
+  const isFrozenTooLong = (frozenDate) => {
+    if (!frozenDate) return false;
+    const today = new Date();
+    const frozen = new Date(frozenDate);
+    const diffMonths = (today - frozen) / (1000 * 60 * 60 * 24 * 30);
+    return diffMonths >= 3; // 3 months in freezer
+  };
+
+  return (
+    <div className="fridge-content">
+      <div className="fridge-header">
+        <h2 className="heading-3">❄️ Freezer Inventory</h2>
+        <button onClick={openAddForm} className="btn-primary">+ Add Item</button>
+      </div>
+
+      <div className="fridge-grid">
+        {sortedItems.map(item => (
+          <div key={item.item_id} className={`fridge-item ${isFrozenTooLong(item.frozen_date) ? 'expiring-soon' : ''}`}>
+            <div className="fridge-item-header">
+              <h4 className="heading-4">{item.name}</h4>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button onClick={() => openEditForm(item)} className="btn-secondary" style={{ padding: '4px 8px', fontSize: '12px' }}>Edit</button>
+                <button onClick={() => deleteFreezerItem(item.item_id)} className="delete-btn">×</button>
+              </div>
+            </div>
+            <div className="fridge-item-details">
+              <div className="detail-row"><span className="label">Quantity:</span><span>{item.quantity}</span></div>
+              <div className="detail-row"><span className="label">Category:</span><span>{item.category}</span></div>
+              {item.frozen_date && (
+                <div className="detail-row">
+                  <span className="label">Frozen On:</span>
+                  <span className={isFrozenTooLong(item.frozen_date) ? 'warning-text' : ''}>
+                    {new Date(item.frozen_date).toLocaleDateString()}
+                    {isFrozenTooLong(item.frozen_date) && ' (3+ months)'}
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {showAddForm && (
+        <div className="modal-overlay" onClick={() => setShowAddForm(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="heading-3">{editingItemId ? 'Edit Freezer Item' : 'Add Freezer Item'}</h3>
+              <button className="close-btn" onClick={() => setShowAddForm(false)}>×</button>
+            </div>
+            <form onSubmit={handleSubmit} className="fridge-form">
+              <div className="form-group">
+                <label>Item Name</label>
+                <input type="text" value={formData.name} onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))} required />
+              </div>
+              <div className="form-group">
+                <label>Quantity</label>
+                <input type="text" placeholder="e.g., 500g, 2 portions, 1 bag" value={formData.quantity} onChange={(e) => setFormData(prev => ({ ...prev, quantity: e.target.value }))} required />
+              </div>
+              <div className="form-group">
+                <label>Category</label>
+                <select value={formData.category} onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}>
+                  <option value="Frozen">Frozen</option>
+                  <option value="Meat">Meat</option>
+                  <option value="Fish">Fish</option>
+                  <option value="Vegetables">Vegetables</option>
+                  <option value="Fruit">Fruit</option>
+                  <option value="Prepared Meals">Prepared Meals</option>
+                  <option value="Bread">Bread</option>
+                  <option value="Desserts">Desserts</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Date Frozen</label>
+                <input type="date" value={formData.frozen_date} onChange={(e) => setFormData(prev => ({ ...prev, frozen_date: e.target.value }))} />
+              </div>
+              <div className="form-actions">
+                <button type="button" onClick={() => setShowAddForm(false)} className="btn-secondary">Cancel</button>
+                <button type="submit" className="btn-primary">{editingItemId ? 'Save Changes' : 'Add Item'}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Shopping List Tab
 function ShoppingListTab({ shoppingList, loading, generateShoppingList, mealPlan, recipes, onOpenRecipe }) {
   const [checkedItems, setCheckedItems] = useState({});
