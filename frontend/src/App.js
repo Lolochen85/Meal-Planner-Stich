@@ -45,7 +45,6 @@ function App() {
   const [freezerItems, setFreezerItems] = useState([]);
   const [shoppingList, setShoppingList] = useState([]);
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
 
   // Helper: clear shopping list state
   const clearShoppingList = () => {
