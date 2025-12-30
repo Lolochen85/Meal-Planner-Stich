@@ -16,89 +16,11 @@ BACKEND_URL = "https://recipe-compass-2.preview.emergentagent.com/api"
 class MealPlannerAPITester:
     def __init__(self):
         self.test_results = {}
-        
-    def setup_test_user(self):
-        """Create test user and session in MongoDB following auth_testing.md playbook"""
-        print("🔧 Setting up test user and session...")
-        
-        # Generate unique identifiers
-        timestamp = int(datetime.now().timestamp() * 1000)
-        user_id = f"test-user-{timestamp}"
-        session_token = f"test_session_{timestamp}"
-        email = f"test.user.{timestamp}@example.com"
-        
-        # MongoDB script to create test user and session
-        mongo_script = f"""
-use('{DB_NAME}');
-var userId = '{user_id}';
-var sessionToken = '{session_token}';
-db.users.insertOne({{
-  user_id: userId,
-  email: '{email}',
-  name: 'Test User',
-  picture: 'https://via.placeholder.com/150',
-  created_at: new Date()
-}});
-db.user_sessions.insertOne({{
-  user_id: userId,
-  session_token: sessionToken,
-  expires_at: new Date(Date.now() + 7*24*60*60*1000),
-  created_at: new Date()
-}});
-print('Session token: ' + sessionToken);
-print('User ID: ' + userId);
-"""
-        
-        try:
-            # Execute MongoDB script
-            result = subprocess.run(
-                ["mongosh", "--eval", mongo_script],
-                capture_output=True,
-                text=True,
-                timeout=30
-            )
-            
-            if result.returncode == 0:
-                self.session_token = session_token
-                self.user_id = user_id
-                print(f"✅ Test user created successfully")
-                print(f"   User ID: {user_id}")
-                print(f"   Session Token: {session_token[:20]}...")
-                return True
-            else:
-                print(f"❌ Failed to create test user: {result.stderr}")
-                return False
-                
-        except Exception as e:
-            print(f"❌ Error setting up test user: {str(e)}")
-            return False
-    
-    def cleanup_test_data(self):
-        """Clean up test data from MongoDB"""
-        print("🧹 Cleaning up test data...")
-        
-        cleanup_script = f"""
-use('{DB_NAME}');
-db.users.deleteMany({{email: /test\\.user\\./}});
-db.user_sessions.deleteMany({{session_token: /test_session/}});
-db.fridge_items.deleteMany({{user_id: /test-user-/}});
-db.recipes.deleteMany({{user_id: /test-user-/}});
-db.meal_plans.deleteMany({{user_id: /test-user-/}});
-print('Test data cleaned up');
-"""
-        
-        try:
-            subprocess.run(["mongosh", "--eval", cleanup_script], timeout=30)
-            print("✅ Test data cleaned up")
-        except Exception as e:
-            print(f"⚠️  Warning: Could not clean up test data: {str(e)}")
-    
     def make_request(self, method, endpoint, data=None, params=None):
-        """Make authenticated API request"""
+        """Make API request without authentication (auth-less app)"""
         url = f"{BACKEND_URL}{endpoint}"
         headers = {
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {self.session_token}"
+            "Content-Type": "application/json"
         }
         
         try:
