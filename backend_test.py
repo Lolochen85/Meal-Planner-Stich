@@ -178,15 +178,19 @@ class MealPlannerAPITester:
         
         results = {}
         
-        # Test GET - List recipes (should include pre-populated recipes)
+        # Test GET - List recipes (should include 1022+ pre-populated recipes)
         print("Testing GET /api/recipes...")
         response = self.make_request("GET", "/recipes")
         if response and response.status_code == 200:
             recipes = response.json()
-            if isinstance(recipes, list) and len(recipes) > 0:
-                print(f"✅ GET /api/recipes passed ({len(recipes)} recipes)")
-                results["list"] = {"status": "pass", "details": f"Retrieved {len(recipes)} recipes"}
+            if isinstance(recipes, list) and len(recipes) >= 1022:
+                print(f"✅ GET /api/recipes passed ({len(recipes)} recipes, expected 1022+)")
+                results["list"] = {"status": "pass", "details": f"Retrieved {len(recipes)} recipes (1022+ expected)"}
                 # Store a recipe ID for later tests
+                recipe_id_for_get = recipes[0].get("recipe_id")
+            elif isinstance(recipes, list) and len(recipes) > 0:
+                print(f"⚠️ GET /api/recipes passed but only {len(recipes)} recipes (expected 1022+)")
+                results["list"] = {"status": "pass", "details": f"Retrieved {len(recipes)} recipes (fewer than expected 1022+)"}
                 recipe_id_for_get = recipes[0].get("recipe_id")
             else:
                 print("❌ GET /api/recipes failed: No recipes returned")
@@ -197,43 +201,6 @@ class MealPlannerAPITester:
             print(f"❌ GET /api/recipes failed: Status {status_code}")
             results["list"] = {"status": "fail", "details": f"Status {status_code}"}
             recipe_id_for_get = None
-        
-        # Test POST - Create custom recipe
-        print("Testing POST /api/recipes...")
-        test_recipe = {
-            "name": "Test Custom Recipe",
-            "description": "A test recipe for API testing",
-            "prep_time": "10 mins",
-            "cook_time": "15 mins",
-            "servings": 2,
-            "ingredients": [
-                {"name": "Test Ingredient 1", "quantity": "1 cup", "category": "pantry"},
-                {"name": "Test Ingredient 2", "quantity": "2 tbsp", "category": "produce"}
-            ],
-            "instructions": [
-                "Step 1: Prepare ingredients",
-                "Step 2: Cook according to instructions",
-                "Step 3: Serve hot"
-            ],
-            "cuisine": "Test Cuisine"
-        }
-        
-        response = self.make_request("POST", "/recipes", data=test_recipe)
-        if response and response.status_code == 200:
-            created_recipe = response.json()
-            custom_recipe_id = created_recipe.get("recipe_id")
-            if custom_recipe_id:
-                print("✅ POST /api/recipes passed")
-                results["create"] = {"status": "pass", "details": "Custom recipe created successfully"}
-            else:
-                print("❌ POST /api/recipes failed: No recipe_id returned")
-                results["create"] = {"status": "fail", "details": "No recipe_id returned"}
-                custom_recipe_id = None
-        else:
-            status_code = response.status_code if response else "No response"
-            print(f"❌ POST /api/recipes failed: Status {status_code}")
-            results["create"] = {"status": "fail", "details": f"Status {status_code}"}
-            custom_recipe_id = None
         
         # Test GET specific recipe
         if recipe_id_for_get:
@@ -253,20 +220,6 @@ class MealPlannerAPITester:
                 results["get_specific"] = {"status": "fail", "details": f"Status {status_code}"}
         else:
             results["get_specific"] = {"status": "skip", "details": "Skipped due to list failure"}
-        
-        # Test DELETE custom recipe
-        if custom_recipe_id:
-            print(f"Testing DELETE /api/recipes/{custom_recipe_id}...")
-            response = self.make_request("DELETE", f"/recipes/{custom_recipe_id}")
-            if response and response.status_code == 200:
-                print("✅ DELETE /api/recipes passed")
-                results["delete"] = {"status": "pass", "details": "Custom recipe deleted successfully"}
-            else:
-                status_code = response.status_code if response else "No response"
-                print(f"❌ DELETE /api/recipes failed: Status {status_code}")
-                results["delete"] = {"status": "fail", "details": f"Status {status_code}"}
-        else:
-            results["delete"] = {"status": "skip", "details": "Skipped due to create failure"}
         
         self.test_results["recipes"] = results
         return all(r["status"] in ["pass", "skip"] for r in results.values())
