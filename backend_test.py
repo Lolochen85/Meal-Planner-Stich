@@ -172,6 +172,172 @@ class MealPlannerAPITester:
         self.test_results["fridge_items"] = results
         return all(r["status"] in ["pass", "skip"] for r in results.values())
     
+    def test_pantry_items(self):
+        """Test pantry items CRUD operations"""
+        print("\n🥫 Testing Pantry Items CRUD...")
+        
+        results = {}
+        
+        # Test POST - Create pantry item
+        print("Testing POST /api/pantry-items...")
+        test_item = {
+            "name": "Canned Beans",
+            "quantity": "3 cans",
+            "category": "pantry",
+            "best_before_date": "2025-12-31"
+        }
+        
+        response = self.make_request("POST", "/pantry-items", data=test_item)
+        if response and response.status_code == 200:
+            created_item = response.json()
+            item_id = created_item.get("item_id")
+            if item_id:
+                print("✅ POST /api/pantry-items passed")
+                results["create"] = {"status": "pass", "details": "Item created successfully"}
+            else:
+                print("❌ POST /api/pantry-items failed: No item_id returned")
+                results["create"] = {"status": "fail", "details": "No item_id returned"}
+                item_id = None
+        else:
+            status_code = response.status_code if response else "No response"
+            print(f"❌ POST /api/pantry-items failed: Status {status_code}")
+            results["create"] = {"status": "fail", "details": f"Status {status_code}"}
+            item_id = None
+        
+        # Test GET - List pantry items
+        print("Testing GET /api/pantry-items...")
+        response = self.make_request("GET", "/pantry-items")
+        if response and response.status_code == 200:
+            items = response.json()
+            if isinstance(items, list) and len(items) > 0:
+                print(f"✅ GET /api/pantry-items passed ({len(items)} items)")
+                results["list"] = {"status": "pass", "details": f"Retrieved {len(items)} items"}
+            else:
+                print("❌ GET /api/pantry-items failed: No items returned")
+                results["list"] = {"status": "fail", "details": "No items returned"}
+        else:
+            status_code = response.status_code if response else "No response"
+            print(f"❌ GET /api/pantry-items failed: Status {status_code}")
+            results["list"] = {"status": "fail", "details": f"Status {status_code}"}
+        
+        # Test PUT - Update pantry item (if we have an item_id)
+        if item_id:
+            print(f"Testing PUT /api/pantry-items/{item_id}...")
+            update_data = {
+                "name": "Canned Beans Updated",
+                "quantity": "5 cans",
+                "category": "pantry",
+                "best_before_date": "2026-01-31"
+            }
+            response = self.make_request("PUT", f"/pantry-items/{item_id}", data=update_data)
+            if response and response.status_code == 200:
+                print("✅ PUT /api/pantry-items passed")
+                results["update"] = {"status": "pass", "details": "Item updated successfully"}
+            else:
+                status_code = response.status_code if response else "No response"
+                print(f"❌ PUT /api/pantry-items failed: Status {status_code}")
+                results["update"] = {"status": "fail", "details": f"Status {status_code}"}
+            
+            # Test DELETE - Delete pantry item
+            print(f"Testing DELETE /api/pantry-items/{item_id}...")
+            response = self.make_request("DELETE", f"/pantry-items/{item_id}")
+            if response and response.status_code == 200:
+                print("✅ DELETE /api/pantry-items passed")
+                results["delete"] = {"status": "pass", "details": "Item deleted successfully"}
+            else:
+                status_code = response.status_code if response else "No response"
+                print(f"❌ DELETE /api/pantry-items failed: Status {status_code}")
+                results["delete"] = {"status": "fail", "details": f"Status {status_code}"}
+        else:
+            results["update"] = {"status": "skip", "details": "Skipped due to create failure"}
+            results["delete"] = {"status": "skip", "details": "Skipped due to create failure"}
+        
+        self.test_results["pantry_items"] = results
+        return all(r["status"] in ["pass", "skip"] for r in results.values())
+    
+    def test_freezer_items(self):
+        """Test freezer items CRUD operations"""
+        print("\n🧊 Testing Freezer Items CRUD...")
+        
+        results = {}
+        
+        # Test POST - Create freezer item
+        print("Testing POST /api/freezer-items...")
+        test_item = {
+            "name": "Frozen Chicken",
+            "quantity": "1kg",
+            "category": "frozen",
+            "frozen_date": "2025-01-15"
+        }
+        
+        response = self.make_request("POST", "/freezer-items", data=test_item)
+        if response and response.status_code == 200:
+            created_item = response.json()
+            item_id = created_item.get("item_id")
+            if item_id:
+                print("✅ POST /api/freezer-items passed")
+                results["create"] = {"status": "pass", "details": "Item created successfully"}
+            else:
+                print("❌ POST /api/freezer-items failed: No item_id returned")
+                results["create"] = {"status": "fail", "details": "No item_id returned"}
+                item_id = None
+        else:
+            status_code = response.status_code if response else "No response"
+            print(f"❌ POST /api/freezer-items failed: Status {status_code}")
+            results["create"] = {"status": "fail", "details": f"Status {status_code}"}
+            item_id = None
+        
+        # Test GET - List freezer items
+        print("Testing GET /api/freezer-items...")
+        response = self.make_request("GET", "/freezer-items")
+        if response and response.status_code == 200:
+            items = response.json()
+            if isinstance(items, list) and len(items) > 0:
+                print(f"✅ GET /api/freezer-items passed ({len(items)} items)")
+                results["list"] = {"status": "pass", "details": f"Retrieved {len(items)} items"}
+            else:
+                print("❌ GET /api/freezer-items failed: No items returned")
+                results["list"] = {"status": "fail", "details": "No items returned"}
+        else:
+            status_code = response.status_code if response else "No response"
+            print(f"❌ GET /api/freezer-items failed: Status {status_code}")
+            results["list"] = {"status": "fail", "details": f"Status {status_code}"}
+        
+        # Test PUT - Update freezer item (if we have an item_id)
+        if item_id:
+            print(f"Testing PUT /api/freezer-items/{item_id}...")
+            update_data = {
+                "name": "Frozen Chicken Updated",
+                "quantity": "2kg",
+                "category": "frozen",
+                "frozen_date": "2025-01-20"
+            }
+            response = self.make_request("PUT", f"/freezer-items/{item_id}", data=update_data)
+            if response and response.status_code == 200:
+                print("✅ PUT /api/freezer-items passed")
+                results["update"] = {"status": "pass", "details": "Item updated successfully"}
+            else:
+                status_code = response.status_code if response else "No response"
+                print(f"❌ PUT /api/freezer-items failed: Status {status_code}")
+                results["update"] = {"status": "fail", "details": f"Status {status_code}"}
+            
+            # Test DELETE - Delete freezer item
+            print(f"Testing DELETE /api/freezer-items/{item_id}...")
+            response = self.make_request("DELETE", f"/freezer-items/{item_id}")
+            if response and response.status_code == 200:
+                print("✅ DELETE /api/freezer-items passed")
+                results["delete"] = {"status": "pass", "details": "Item deleted successfully"}
+            else:
+                status_code = response.status_code if response else "No response"
+                print(f"❌ DELETE /api/freezer-items failed: Status {status_code}")
+                results["delete"] = {"status": "fail", "details": f"Status {status_code}"}
+        else:
+            results["update"] = {"status": "skip", "details": "Skipped due to create failure"}
+            results["delete"] = {"status": "skip", "details": "Skipped due to create failure"}
+        
+        self.test_results["freezer_items"] = results
+        return all(r["status"] in ["pass", "skip"] for r in results.values())
+    
     def test_recipes(self):
         """Test recipe management endpoints"""
         print("\n🍳 Testing Recipe Management...")
