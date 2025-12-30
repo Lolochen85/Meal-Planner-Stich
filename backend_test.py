@@ -66,44 +66,28 @@ class MealPlannerAPITester:
             return False
     
     def test_authentication(self):
-        """Test authentication endpoints"""
+        """Test authentication endpoints (auth-less app returns default user)"""
         print("\n🔐 Testing Authentication...")
         
-        # Test /api/auth/me
+        # Test /api/auth/me - should return default user without auth
         print("Testing GET /api/auth/me...")
         response = self.make_request("GET", "/auth/me")
         
         if response and response.status_code == 200:
             user_data = response.json()
-            if "user_id" in user_data and user_data["user_id"] == self.user_id:
-                print("✅ GET /api/auth/me passed")
-                auth_me_result = {"status": "pass", "details": "Auth endpoint working correctly"}
+            if "user_id" in user_data and user_data["user_id"] == "default_user":
+                print("✅ GET /api/auth/me passed - returns default user")
+                self.test_results["authentication"] = {"status": "pass", "details": "Auth endpoint returns default user correctly"}
+                return True
             else:
-                print(f"❌ GET /api/auth/me failed: Invalid user data")
-                auth_me_result = {"status": "fail", "details": "Invalid user data returned"}
+                print(f"❌ GET /api/auth/me failed: Invalid user data - {user_data}")
+                self.test_results["authentication"] = {"status": "fail", "details": "Invalid user data returned"}
+                return False
         else:
             status_code = response.status_code if response else "No response"
             print(f"❌ GET /api/auth/me failed: Status {status_code}")
-            auth_me_result = {"status": "fail", "details": f"Status {status_code}"}
-        
-        # Test /api/auth/logout
-        print("Testing POST /api/auth/logout...")
-        response = self.make_request("POST", "/auth/logout")
-        
-        if response and response.status_code == 200:
-            print("✅ POST /api/auth/logout passed")
-            auth_logout_result = {"status": "pass", "details": "Logout endpoint working"}
-        else:
-            status_code = response.status_code if response else "No response"
-            print(f"❌ POST /api/auth/logout failed: Status {status_code}")
-            auth_logout_result = {"status": "fail", "details": f"Status {status_code}"}
-        
-        self.test_results["authentication"] = {
-            "auth_me": auth_me_result,
-            "auth_logout": auth_logout_result
-        }
-        
-        return auth_me_result["status"] == "pass" and auth_logout_result["status"] == "pass"
+            self.test_results["authentication"] = {"status": "fail", "details": f"Status {status_code}"}
+            return False
     
     def test_fridge_items(self):
         """Test fridge items CRUD operations"""
