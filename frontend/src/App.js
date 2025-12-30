@@ -153,7 +153,7 @@ function App() {
       const response = await fetch(`${BACKEND_URL}/api/shopping-list/generate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
+        
         body: JSON.stringify({ week_start_date: currentWeekStart })
       });
       const data = await response.json();
@@ -178,7 +178,7 @@ function App() {
       const response = await fetch(`${BACKEND_URL}/api/meal-plans`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
+        
         body: JSON.stringify(mealPlan)
       });
       const data = await response.json();
@@ -221,7 +221,7 @@ function App() {
       const response = await fetch(`${BACKEND_URL}/api/meal-plans`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
+        
         body: JSON.stringify(emptyPlan)
       });
       if (response.ok) {
@@ -266,7 +266,7 @@ function App() {
       const response = await fetch(`${BACKEND_URL}/api/meal-plans`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
+        
         body: JSON.stringify(updatedPlan)
       });
       if (response.ok) {
@@ -285,7 +285,7 @@ function App() {
       const response = await fetch(`${BACKEND_URL}/api/fridge-items`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
+        
         body: JSON.stringify(item)
       });
       if (response.ok) {
@@ -300,7 +300,7 @@ function App() {
     try {
       const response = await fetch(`${BACKEND_URL}/api/fridge-items/${itemId}`, {
         method: 'DELETE',
-        credentials: 'include'
+        
       });
       if (response.ok) {
         fetchFridgeItems();
@@ -315,7 +315,7 @@ function App() {
       const response = await fetch(`${BACKEND_URL}/api/fridge-items/${itemId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
+        
         body: JSON.stringify(updates)
       });
       if (response.ok) {
@@ -331,7 +331,7 @@ function App() {
       const response = await fetch(`${BACKEND_URL}/api/pantry-items`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
+        
         body: JSON.stringify(item)
       });
       if (response.ok) {
@@ -346,7 +346,7 @@ function App() {
     try {
       const response = await fetch(`${BACKEND_URL}/api/pantry-items/${itemId}`, {
         method: 'DELETE',
-        credentials: 'include'
+        
       });
       if (response.ok) {
         fetchPantryItems();
@@ -361,7 +361,7 @@ function App() {
       const response = await fetch(`${BACKEND_URL}/api/pantry-items/${itemId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
+        
         body: JSON.stringify(updates)
       });
       if (response.ok) {
@@ -390,7 +390,7 @@ function App() {
       const response = await fetch(`${BACKEND_URL}/api/freezer-items`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
+        
         body: JSON.stringify(item)
       });
       if (response.ok) {
@@ -405,7 +405,7 @@ function App() {
     try {
       const response = await fetch(`${BACKEND_URL}/api/freezer-items/${itemId}`, {
         method: 'DELETE',
-        credentials: 'include'
+        
       });
       if (response.ok) {
         fetchFreezerItems();
@@ -420,7 +420,7 @@ function App() {
       const response = await fetch(`${BACKEND_URL}/api/freezer-items/${itemId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
+        
         body: JSON.stringify(updates)
       });
       if (response.ok) {
