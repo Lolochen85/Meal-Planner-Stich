@@ -11,7 +11,7 @@ import sys
 from datetime import datetime
 
 # Configuration
-BACKEND_URL = "https://mealweekly-2.preview.emergentagent.com/api"
+BACKEND_URL = "https://recipe-compass-2.preview.emergentagent.com/api"
 DB_NAME = "test_database"
 
 def setup_test_user():
