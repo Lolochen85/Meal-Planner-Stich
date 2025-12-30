@@ -139,31 +139,30 @@ async def get_user_from_session_token(session_token: str) -> Optional[User]:
     
     return User(**user_doc)
 
-async def authenticate_request(request: Request) -> User:
-    """Authenticate request from cookie or Authorization header"""
-    # Try cookie first
-    session_token = request.cookies.get("session_token")
-    
-    # Fallback to Authorization header
-    if not session_token:
-        auth_header = request.headers.get("Authorization", "")
-        if auth_header.startswith("Bearer "):
-            session_token = auth_header.replace("Bearer ", "")
-    
-    if not session_token:
-        raise HTTPException(status_code=401, detail="Not authenticated")
-    
-    user = await get_user_from_session_token(session_token)
-    if not user:
-        raise HTTPException(status_code=401, detail="Invalid or expired session")
-    
-    return user
+# Default user for non-authenticated access
+DEFAULT_USER = User(
+    user_id="default_user",
+    email="user@mealplanner.local",
+    name="Meal Planner User"
+)
 
-# Auth Endpoints
+async def get_default_user() -> User:
+    """Return the default user - no authentication required"""
+    # Ensure default user exists in database
+    existing = await users_collection.find_one({"user_id": DEFAULT_USER.user_id})
+    if not existing:
+        await users_collection.insert_one(DEFAULT_USER.dict())
+    return DEFAULT_USER
+
+async def authenticate_request(request: Request) -> User:
+    """Return default user - authentication disabled"""
+    return await get_default_user()
+
+# Auth Endpoints (kept for compatibility but return default user)
 @app.get("/api/auth/me")
 async def get_current_user(request: Request):
-    """Get current user from session"""
-    user = await authenticate_request(request)
+    """Get current user - returns default user"""
+    user = await get_default_user()
     return user.dict()
 
 @app.post("/api/auth/session")
