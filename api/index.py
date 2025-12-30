@@ -526,7 +526,7 @@ def parse_quantity(qty_str: str) -> tuple:
                 return (total, unit)
             else:
                 return (float(num_str), unit)
-        except:
+        except (ValueError, ZeroDivisionError):
             return (None, qty_str)
     
     return (None, qty_str)
