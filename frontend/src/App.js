@@ -437,10 +437,6 @@ function App() {
       <header className="dashboard-header">
         <div className="header-content">
           <h1 className="heading-2">🍽️ Weekly Meal Planner</h1>
-          <div className="header-right">
-            <span className="body-medium">{user?.name}</span>
-            <button onClick={handleLogout} className="btn-secondary">Logout</button>
-          </div>
         </div>
       </header>
 
