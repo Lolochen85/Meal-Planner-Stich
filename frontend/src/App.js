@@ -1496,25 +1496,4 @@ function ShoppingListTab({ shoppingList, loading, generateShoppingList, mealPlan
   );
 }
 
-// App Router
-function AppRouter() {
-  const location = useLocation();
-  
-  if (location.hash?.includes('session_id=')) {
-    return <AuthCallback />;
-  }
-
-  return (
-    <Routes>
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-      <Route path="/" element={<Navigate to="/dashboard" replace />} />
-    </Routes>
-  );
-}
-
-function App() {
-  return <Router><AppRouter /></Router>;
-}
-
 export default App;
