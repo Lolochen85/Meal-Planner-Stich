@@ -72,7 +72,7 @@ function App() {
 
   const fetchRecipes = async () => {
     try {
-      const response = await fetch(`${BACKEND_URL}/api/recipes`, { credentials: 'include' });
+      const response = await fetch(`${BACKEND_URL}/api/recipes`);
       if (response.ok) {
         const data = await response.json();
         setRecipes(data);
@@ -95,7 +95,7 @@ function App() {
 
   const fetchMealPlan = async () => {
     try {
-      const response = await fetch(`${BACKEND_URL}/api/meal-plans?week_start_date=${currentWeekStart}`, { credentials: 'include' });
+      const response = await fetch(`${BACKEND_URL}/api/meal-plans?week_start_date=${currentWeekStart}`);
       if (response.ok) {
         const data = await response.json();
         if (data.length > 0) {
@@ -124,7 +124,7 @@ function App() {
 
   const fetchFridgeItems = async () => {
     try {
-      const response = await fetch(`${BACKEND_URL}/api/fridge-items`, { credentials: 'include' });
+      const response = await fetch(`${BACKEND_URL}/api/fridge-items`);
       if (response.ok) {
         const data = await response.json();
         setFridgeItems(data);
@@ -136,7 +136,7 @@ function App() {
 
   const fetchPantryItems = async () => {
     try {
-      const response = await fetch(`${BACKEND_URL}/api/pantry-items`, { credentials: 'include' });
+      const response = await fetch(`${BACKEND_URL}/api/pantry-items`);
       if (response.ok) {
         const data = await response.json();
         setPantryItems(data);
@@ -375,7 +375,7 @@ function App() {
   // Freezer functions
   const fetchFreezerItems = async () => {
     try {
-      const response = await fetch(`${BACKEND_URL}/api/freezer-items`, { credentials: 'include' });
+      const response = await fetch(`${BACKEND_URL}/api/freezer-items`);
       if (response.ok) {
         const data = await response.json();
         setFreezerItems(data);
