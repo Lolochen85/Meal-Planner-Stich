@@ -133,8 +133,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Shopping List Aggregation"
-    - "Shopping List Generation"
+    - "Vercel Deployment Structure"
   stuck_tasks:
     - "AI Recipe Suggestions"
   test_all: false
