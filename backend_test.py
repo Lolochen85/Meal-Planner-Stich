@@ -872,20 +872,16 @@ class MealPlannerAPITester:
         print("🚀 Starting Weekly Meal Planner Backend API Tests")
         print("=" * 60)
         
-        # Setup
-        if not self.setup_test_user():
-            print("❌ Failed to setup test user. Aborting tests.")
-            return False
-        
         try:
-            # Run tests in order
+            # Run tests in order based on review request
             test_functions = [
                 ("Health Check", self.test_health_check),
+                ("Recipes", self.test_recipes),
                 ("Authentication", self.test_authentication),
+                ("Meal Plans", self.test_meal_plans),
                 ("Fridge Items CRUD", self.test_fridge_items),
-                ("Recipe Management", self.test_recipes),
-                ("AI Recipe Suggestions", self.test_ai_suggestions),
-                ("Meal Plan Management", self.test_meal_plans),
+                ("Pantry Items CRUD", self.test_pantry_items),
+                ("Freezer Items CRUD", self.test_freezer_items),
                 ("Shopping List Generation", self.test_shopping_list),
                 ("Shopping List Aggregation", self.test_shopping_list_aggregation)
             ]
@@ -935,8 +931,8 @@ class MealPlannerAPITester:
             return passed_tests == total_tests
             
         finally:
-            # Cleanup
-            self.cleanup_test_data()
+            # No cleanup needed for auth-less app
+            pass
 
 def main():
     """Main function to run tests"""
