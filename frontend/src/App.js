@@ -280,18 +280,6 @@ function App() {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      await fetch(`${BACKEND_URL}/api/auth/logout`, {
-        method: 'POST',
-        credentials: 'include'
-      });
-      navigate('/login');
-    } catch (error) {
-      console.error('Logout error:', error);
-    }
-  };
-
   const addFridgeItem = async (item) => {
     try {
       const response = await fetch(`${BACKEND_URL}/api/fridge-items`, {
