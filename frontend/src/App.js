@@ -1,137 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { jsPDF } from 'jspdf';
-import html2canvas from 'html2canvas';
 import './App.css';
 
-// REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-
-// Auth Callback Component
-function AuthCallback() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const hasProcessed = React.useRef(false);
-
-  useEffect(() => {
-    if (hasProcessed.current) return;
-    hasProcessed.current = true;
-
-    const processSession = async () => {
-      try {
-        const hash = location.hash;
-        const params = new URLSearchParams(hash.substring(1));
-        const sessionId = params.get('session_id');
-
-        if (!sessionId) {
-          navigate('/login');
-          return;
-        }
-
-        const response = await fetch(`${BACKEND_URL}/api/auth/session`, {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'X-Session-ID': sessionId }
-        });
-
-        if (!response.ok) throw new Error('Auth failed');
-
-        const user = await response.json();
-        navigate('/dashboard', { state: { user }, replace: true });
-      } catch (error) {
-        console.error('Auth error:', error);
-        navigate('/login');
-      }
-    };
-
-    processSession();
-  }, [navigate, location]);
-
-  return (
-    <div className="auth-loading">
-      <div className="spinner"></div>
-      <p>Completing sign in...</p>
-    </div>
-  );
-}
-
-// Protected Route
-function ProtectedRoute({ children }) {
-  const [isAuthenticated, setIsAuthenticated] = useState(null);
-  const [user, setUser] = useState(null);
-  const navigate = useNavigate();
-  const location = useLocation();
-
-  useEffect(() => {
-    if (location.state?.user) {
-      setUser(location.state.user);
-      setIsAuthenticated(true);
-      return;
-    }
-
-    const checkAuth = async () => {
-      try {
-        const response = await fetch(`${BACKEND_URL}/api/auth/me`, {
-          credentials: 'include'
-        });
-        if (!response.ok) throw new Error('Not authenticated');
-        const userData = await response.json();
-        setUser(userData);
-        setIsAuthenticated(true);
-      } catch (error) {
-        setIsAuthenticated(false);
-        navigate('/login');
-      }
-    };
-
-    checkAuth();
-  }, [navigate, location]);
-
-  if (isAuthenticated === null) {
-    return (
-      <div className="auth-loading">
-        <div className="spinner"></div>
-      </div>
-    );
-  }
-
-  return isAuthenticated ? React.cloneElement(children, { user }) : null;
-}
-
-// Login Page
-function LoginPage() {
-  const handleGoogleLogin = () => {
-    // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
-    const redirectUrl = window.location.origin + '/dashboard';
-    window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
-  };
-
-  return (
-    <div className="login-page">
-      <div className="login-container">
-        <div className="login-header">
-          <h1 className="brand-display">Weekly Meal Planner</h1>
-          <p className="login-subtitle">Plan dinners, reduce waste, shop smarter</p>
-        </div>
-        
-        <div className="login-card">
-          <h2 className="heading-3">Welcome Back</h2>
-          <p className="body-medium" style={{ color: 'var(--text-secondary)', marginBottom: '32px' }}>Sign in to access your meal plans</p>
-          
-          <button onClick={handleGoogleLogin} className="btn-primary" style={{ width: '100%' }}>
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" style={{ marginRight: '8px' }}>
-              <path d="M19.6 10.227c0-.709-.064-1.39-.182-2.045H10v3.868h5.382a4.6 4.6 0 01-1.996 3.018v2.51h3.232c1.891-1.742 2.982-4.305 2.982-7.351z" fill="#4285F4"/>
-              <path d="M10 20c2.7 0 4.964-.895 6.618-2.423l-3.232-2.509c-.895.6-2.04.955-3.386.955-2.605 0-4.81-1.76-5.595-4.123H1.064v2.59A9.996 9.996 0 0010 20z" fill="#34A853"/>
-              <path d="M4.405 11.9c-.2-.6-.314-1.24-.314-1.9 0-.66.114-1.3.314-1.9V5.51H1.064A9.996 9.996 0 000 10c0 1.614.386 3.14 1.064 4.49l3.34-2.59z" fill="#FBBC05"/>
-              <path d="M10 3.977c1.468 0 2.786.505 3.823 1.496l2.868-2.868C14.959.99 12.695 0 10 0 6.09 0 2.71 2.24 1.064 5.51l3.34 2.59C5.19 5.736 7.395 3.977 10 3.977z" fill="#EA4335"/>
-            </svg>
-            Continue with Google
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 // Recipe Card Component (Netflix-style)
 function RecipeCard({ recipe, onClick }) {
@@ -159,8 +30,8 @@ function RecipeCard({ recipe, onClick }) {
   );
 }
 
-// Dashboard/Main App
-function Dashboard({ user }) {
+// Main App Component
+function App() {
   const [activeTab, setActiveTab] = useState('recipes');
   const [recipes, setRecipes] = useState([]);
   const [recipesByCategory, setRecipesByCategory] = useState({});
