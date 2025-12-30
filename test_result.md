@@ -196,7 +196,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Vercel Deployment Structure"
+    - "Frontend Testing"
   stuck_tasks:
     - "AI Recipe Suggestions"
   test_all: false
