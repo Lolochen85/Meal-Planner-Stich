@@ -1,24 +1,20 @@
 #!/usr/bin/env python3
 """
 Comprehensive Backend API Testing for Weekly Meal Planner App
-Tests all backend endpoints with proper authentication
+Tests all backend endpoints for auth-less meal planner app
 """
 
 import requests
 import json
-import subprocess
 import sys
 from datetime import datetime, timedelta
 import uuid
 
 # Configuration
 BACKEND_URL = "https://recipe-compass-2.preview.emergentagent.com/api"
-DB_NAME = "test_database"
 
 class MealPlannerAPITester:
     def __init__(self):
-        self.session_token = None
-        self.user_id = None
         self.test_results = {}
         
     def setup_test_user(self):
